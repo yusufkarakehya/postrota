@@ -1,0 +1,138 @@
+# Production. Traefik'in "traefik" adlı harici ağda çalıştığını varsayar.
+# PostgreSQL ve Redis dışarıya port açmaz.
+name: bitig-prod
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bitig
+      POSTGRES_DB: bitig
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?zorunlu}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?zorunlu}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    networks: [internal]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U bitig -d bitig']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes: ['redis-data:/data']
+    networks: [internal]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build: { context: ., target: migrate, secrets: [ca] }
+    environment:
+      DATABASE_OWNER_URL: postgresql://bitig:${POSTGRES_PASSWORD}@postgres:5432/bitig
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_ORGANIZATION_NAME: ${SEED_ORGANIZATION_NAME:-}
+    networks: [internal]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build: { context: ., target: api, secrets: [ca] }
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4100
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://bitig_app:${POSTGRES_APP_PASSWORD}@postgres:5432/bitig
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:?zorunlu}
+      ENCRYPTION_KEYS: ${ENCRYPTION_KEYS:?zorunlu}
+      ALLOW_PRIVATE_NETWORK: ${ALLOW_PRIVATE_NETWORK:-false}
+      ALLOW_PRIVATE_WEBHOOKS: ${ALLOW_PRIVATE_WEBHOOKS:-false}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      API_PUBLIC_URL: https://${API_HOST:?zorunlu}
+      PANEL_URL: https://${PANEL_HOST:?zorunlu}
+      # The dashboard reaches the API on its own address, so no other site needs access.
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+    networks:
+      internal:
+      traefik:
+      # Its own name, because other projects on the traefik network may have an "api" as well.
+      panel: { aliases: [bitig-api] }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+      - traefik.http.routers.bitig-api.rule=Host(`${API_HOST}`) || (Host(`${PANEL_HOST}`) && PathPrefix(`/manage/`))
+      - traefik.http.routers.bitig-api.entrypoints=websecure
+      - traefik.http.routers.bitig-api.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.services.bitig-api.loadbalancer.server.port=4100
+
+  worker:
+    build: { context: ., target: worker, secrets: [ca] }
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://bitig_app:${POSTGRES_APP_PASSWORD}@postgres:5432/bitig
+      REDIS_URL: redis://redis:6379/0
+      ENCRYPTION_KEYS: ${ENCRYPTION_KEYS}
+      ALLOW_PRIVATE_NETWORK: ${ALLOW_PRIVATE_NETWORK:-false}
+      ALLOW_PRIVATE_WEBHOOKS: ${ALLOW_PRIVATE_WEBHOOKS:-false}
+      BODY_RETENTION_DAYS: ${BODY_RETENTION_DAYS:-7}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+    # Longer than one provider call, so a deployment does not interrupt emails being sent.
+    stop_grace_period: 90s
+    # "internal" has no route to the internet, and providers are on the internet.
+    networks: [internal, egress]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  web:
+    build: { context: ., target: web, secrets: [ca] }
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://bitig-api:4100
+    # Has no business with PostgreSQL and Redis.
+    networks: [panel, traefik]
+    depends_on:
+      api: { condition: service_healthy }
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+      - traefik.http.routers.bitig-web.rule=Host(`${PANEL_HOST}`)
+      - traefik.http.routers.bitig-web.entrypoints=websecure
+      - traefik.http.routers.bitig-web.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.services.bitig-web.loadbalancer.server.port=3100
+
+networks:
+  egress:
+  internal: { internal: true }
+  panel: { internal: true }
+  traefik: { external: true }
+
+volumes:
+  postgres-data:
+  redis-data:
+
+secrets:
+  ca: { file: '${EXTRA_CA_FILE:-./infrastructure/no-extra-ca.pem}' }

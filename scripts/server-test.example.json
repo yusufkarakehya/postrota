@@ -1,0 +1,13 @@
+{
+  "apiUrl": "https://api.example.com",
+  "adminEmail": "admin@example.com",
+  "adminPassword": "",
+  "senderEmail": "noreply@example.com",
+  "recipient": "your-own-address@example.com",
+  "provider": {
+    "name": "Resend",
+    "type": "resend",
+    "config": {},
+    "credentials": { "apiKey": "" }
+  }
+}

@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --background: #fafaf9;
+  --card: #ffffff;
+  --sidebar: #f5f5f3;
+  --foreground: #1c1b19;
+  --muted: #f1f0ee;
+  --muted-foreground: #6b6963;
+  --border: #e5e4e0;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --ring: #0d9488;
+  --good: #006c10;
+  --good-soft: #e3f5e5;
+  --warning: #8a5300;
+  --warning-soft: #fdf1d8;
+  --critical: #b3261e;
+  --critical-soft: #fce8e6;
+  --info: #1757ac;
+  --info-soft: #e5f0fd;
+  --series-1: #257de0;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #131312;
+  --card: #1a1a18;
+  --sidebar: #161615;
+  --foreground: #efeeec;
+  --muted: #262623;
+  --muted-foreground: #a19f98;
+  --border: #2d2d29;
+  --primary: #14b8a6;
+  --primary-foreground: #06211e;
+  --ring: #2dd4bf;
+  --good: #5fd374;
+  --good-soft: #16301a;
+  --warning: #fbb315;
+  --warning-soft: #362a10;
+  --critical: #ff8a80;
+  --critical-soft: #3b1a18;
+  --info: #84b9f3;
+  --info-soft: #16283d;
+  --series-1: #338ced;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-sidebar: var(--sidebar);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-critical: var(--critical);
+  --color-critical-soft: var(--critical-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-series: var(--series-1);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans text-sm antialiased;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

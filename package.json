@@ -1,0 +1,32 @@
+{
+  "name": "bitig",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.13.1",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "typecheck": "turbo run typecheck",
+    "lint": "eslint . --cache --max-warnings=0",
+    "format": "prettier --write \"**/*.{ts,tsx,css,json,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,css,json,yml,yaml}\"",
+    "test": "turbo run test",
+    "check": "pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "infra:up": "docker-compose up -d --wait postgres redis",
+    "infra:down": "docker-compose down",
+    "db:setup": "pnpm --filter @bitig/database build && pnpm --filter @bitig/database db:setup"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "^22.0.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.10.3",
+    "turbo": "2.11.17",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  }
+}

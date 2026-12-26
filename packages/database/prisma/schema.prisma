@@ -1,0 +1,860 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Identity (global, not tenant-scoped) ───────────────────────────────────
+
+enum UserStatus {
+  active
+  disabled
+}
+
+model User {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  email        String     @unique
+  name         String
+  passwordHash String
+  status       UserStatus @default(active)
+  isSuperAdmin Boolean    @default(false)
+  /// Bumped to invalidate every access token issued so far.
+  tokenVersion Int        @default(0)
+  lastLoginAt  DateTime?  @db.Timestamptz(3)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+
+  memberships    OrganizationMember[]
+  refreshTokens  RefreshToken[]
+  passwordResets PasswordReset[]
+  auditLogs      AuditLog[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  /// All tokens descending from one login.
+  familyId  String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model PasswordReset {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
+}
+
+model Role {
+  id   String @id @default(uuid(7)) @db.Uuid
+  key  String @unique
+  name String
+
+  permissions RolePermission[]
+  members     OrganizationMember[]
+  invitations Invitation[]
+
+  @@map("roles")
+}
+
+model Permission {
+  key         String @id
+  description String
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId        String @db.Uuid
+  permissionKey String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+
+  @@id([roleId, permissionKey])
+  @@map("role_permissions")
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("system_settings")
+}
+
+// ─── Organizations ──────────────────────────────────────────────────────────
+
+enum OrganizationStatus {
+  active
+  suspended
+}
+
+model Organization {
+  id        String             @id @default(uuid(7)) @db.Uuid
+  name      String
+  status    OrganizationStatus @default(active)
+  createdAt DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @db.Timestamptz(3)
+
+  members      OrganizationMember[]
+  invitations  Invitation[]
+  projects     Project[]
+  apiKeys      ApiKey[]
+  providers    Provider[]
+  domains      Domain[]
+  senders      Sender[]
+  routingRules RoutingRule[]
+  emails       Email[]
+  templates    EmailTemplate[]
+  suppressions SuppressionEntry[]
+  webhooks     Webhook[]
+  auditLogs    AuditLog[]
+
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  userId         String   @db.Uuid
+  roleId         String   @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@map("organization_members")
+}
+
+model Invitation {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @db.Uuid
+  email          String
+  roleId         String    @db.Uuid
+  tokenHash      String    @unique
+  expiresAt      DateTime  @db.Timestamptz(3)
+  acceptedAt     DateTime? @db.Timestamptz(3)
+  revokedAt      DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, email])
+  @@map("invitations")
+}
+
+// ─── Projects ───────────────────────────────────────────────────────────────
+
+enum ProjectStatus {
+  active
+  paused
+  archived
+}
+
+enum RoutingStrategy {
+  priority
+  round_robin
+  weighted_round_robin
+  quota
+  cost
+}
+
+model Project {
+  id                String          @id @default(uuid(7)) @db.Uuid
+  organizationId    String          @db.Uuid
+  name              String
+  description       String?
+  status            ProjectStatus   @default(active)
+  routingStrategy   RoutingStrategy @default(priority)
+  defaultProviderId String?         @db.Uuid
+  allowPaidSending  Boolean         @default(false)
+  dailyQuota        Int?
+  monthlyQuota      Int?
+  /// Null uses the platform default. Zero never stores bodies after sending.
+  bodyRetentionDays Int?
+  createdAt         DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @db.Timestamptz(3)
+
+  organization    Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  defaultProvider Provider?          @relation("DefaultProvider", fields: [defaultProviderId], references: [id], onDelete: SetNull)
+  apiKeys         ApiKey[]
+  providers       ProjectProvider[]
+  senders         ProjectSender[]
+  routingRules    RoutingRule[]
+  emails          Email[]
+  templates       EmailTemplate[]
+  suppressions    SuppressionEntry[]
+  webhooks        Webhook[]
+  usage           ProjectUsage[]
+
+  @@unique([organizationId, name])
+  @@map("projects")
+}
+
+/// Recipients of accepted requests, in UTC days and months.
+model ProjectUsage {
+  projectId      String      @db.Uuid
+  organizationId String      @db.Uuid
+  period         UsagePeriod
+  periodStart    DateTime    @db.Timestamptz(3)
+  used           Int         @default(0)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, period, periodStart])
+  @@map("project_usage")
+}
+
+model ApiKey {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @db.Uuid
+  projectId      String    @db.Uuid
+  name           String
+  publicId       String    @unique
+  keyHash        String
+  scopes         String[]
+  expiresAt      DateTime? @db.Timestamptz(3)
+  revokedAt      DateTime? @db.Timestamptz(3)
+  lastUsedAt     DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  emails       Email[]
+
+  @@index([organizationId, projectId])
+  @@map("api_keys")
+}
+
+/// Providers a project may use.
+model ProjectProvider {
+  organizationId String @db.Uuid
+  projectId      String @db.Uuid
+  providerId     String @db.Uuid
+
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, providerId])
+  @@index([providerId])
+  @@map("project_providers")
+}
+
+/// Senders a project may use. Allowed domains follow from these.
+model ProjectSender {
+  organizationId String @db.Uuid
+  projectId      String @db.Uuid
+  senderId       String @db.Uuid
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sender  Sender  @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, senderId])
+  @@index([senderId])
+  @@map("project_senders")
+}
+
+// ─── Providers ──────────────────────────────────────────────────────────────
+
+enum ProviderType {
+  generic_smtp
+  oracle
+  brevo
+  resend
+  mailjet
+  mailtrap
+  smtp2go
+  mailersend
+  amazon_ses
+  sendgrid
+  postal
+  fake
+}
+
+enum CircuitState {
+  closed
+  open
+  half_open
+}
+
+model Provider {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @db.Uuid
+  name           String
+  type           ProviderType
+  enabled        Boolean      @default(true)
+  priority       Int          @default(100)
+  weight         Int          @default(1)
+  /// Non-secret settings: host, port, TLS mode, region.
+  config         Json         @default("{}")
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+
+  organization   Organization                 @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  credential     ProviderCredential?
+  quota          ProviderQuota?
+  health         ProviderHealth?
+  usage          ProviderUsage[]
+  projects       ProjectProvider[]
+  defaultFor     Project[]                    @relation("DefaultProvider")
+  verifications  DomainProviderVerification[]
+  attempts       EmailAttempt[]
+  routingTargets RoutingRuleProvider[]
+
+  @@unique([organizationId, name])
+  @@map("providers")
+}
+
+model ProviderCredential {
+  providerId        String   @id @db.Uuid
+  organizationId    String   @db.Uuid
+  keyVersion        Int
+  ciphertext        Bytes
+  /// Verifies events that the provider sends to us.
+  webhookKeyVersion Int?
+  webhookCiphertext Bytes?
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@map("provider_credentials")
+}
+
+/// Null limits mean "not limited by Bitig".
+model ProviderQuota {
+  providerId        String   @id @db.Uuid
+  organizationId    String   @db.Uuid
+  ratePerSecond     Int?
+  hourlyLimit       Int?
+  dailyLimit        Int?
+  monthlyLimit      Int?
+  /// Free allowance. Sending past it needs Project.allowPaidSending.
+  freeDailyLimit    Int?
+  freeMonthlyLimit  Int?
+  costPerThousand   Decimal? @db.Decimal(10, 4)
+  monthlySpendLimit Decimal? @db.Decimal(12, 2)
+  resetTimezone     String   @default("UTC")
+  monthlyResetDay   Int      @default(1)
+  refundOnFailure   Boolean  @default(false)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@map("provider_quotas")
+}
+
+enum UsagePeriod {
+  hour
+  day
+  month
+}
+
+model ProviderUsage {
+  providerId     String      @db.Uuid
+  organizationId String      @db.Uuid
+  period         UsagePeriod
+  periodStart    DateTime    @db.Timestamptz(3)
+  used           Int         @default(0)
+  /// Manual correction made from the dashboard.
+  adjustment     Int         @default(0)
+  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@id([providerId, period, periodStart])
+  @@map("provider_usage")
+}
+
+model ProviderHealth {
+  providerId          String       @id @db.Uuid
+  organizationId      String       @db.Uuid
+  circuitState        CircuitState @default(closed)
+  consecutiveFailures Int          @default(0)
+  openedUntil         DateTime?    @db.Timestamptz(3)
+  lastSuccessAt       DateTime?    @db.Timestamptz(3)
+  lastErrorAt         DateTime?    @db.Timestamptz(3)
+  lastErrorCode       String?
+  lastErrorMessage    String?
+  updatedAt           DateTime     @updatedAt @db.Timestamptz(3)
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@map("provider_health")
+}
+
+/// Overrides the project strategy, optionally for one domain only.
+model RoutingRule {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  organizationId String          @db.Uuid
+  projectId      String?         @db.Uuid
+  domainId       String?         @db.Uuid
+  strategy       RoutingStrategy
+  enabled        Boolean         @default(true)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project?              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  domain       Domain?               @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  providers    RoutingRuleProvider[]
+
+  @@index([organizationId, projectId, domainId])
+  @@map("routing_rules")
+}
+
+model RoutingRuleProvider {
+  organizationId String @db.Uuid
+  ruleId         String @db.Uuid
+  providerId     String @db.Uuid
+  priority       Int
+  weight         Int    @default(1)
+
+  rule     RoutingRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  provider Provider    @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@id([ruleId, providerId])
+  @@index([providerId])
+  @@map("routing_rule_providers")
+}
+
+// ─── Domains and senders ────────────────────────────────────────────────────
+
+enum VerificationStatus {
+  pending
+  verified
+  failed
+}
+
+model Domain {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  organizationId    String    @db.Uuid
+  name              String
+  /// Published by the owner in a TXT record at _bitig.<name>.
+  verificationToken String
+  verifiedAt        DateTime? @db.Timestamptz(3)
+  dkimSelectors     String[]
+  /// Last SPF, DKIM, DMARC and MX results.
+  dnsStatus         Json?
+  dnsCheckedAt      DateTime? @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+
+  organization  Organization                 @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  senders       Sender[]
+  verifications DomainProviderVerification[]
+  routingRules  RoutingRule[]
+  suppressions  SuppressionEntry[]
+
+  @@unique([organizationId, name])
+  @@map("domains")
+}
+
+model DomainProviderVerification {
+  organizationId   String             @db.Uuid
+  domainId         String             @db.Uuid
+  providerId       String             @db.Uuid
+  status           VerificationStatus @default(pending)
+  providerDomainId String?
+  dnsRecords       Json?
+  checkedAt        DateTime?          @db.Timestamptz(3)
+  verifiedAt       DateTime?          @db.Timestamptz(3)
+
+  domain   Domain   @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@id([domainId, providerId])
+  @@index([providerId])
+  @@map("domain_provider_verifications")
+}
+
+model Sender {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  domainId       String   @db.Uuid
+  email          String
+  displayName    String?
+  enabled        Boolean  @default(true)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  domain       Domain          @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  projects     ProjectSender[]
+
+  @@unique([organizationId, email])
+  @@index([domainId])
+  @@map("senders")
+}
+
+// ─── Emails ─────────────────────────────────────────────────────────────────
+
+enum EmailStatus {
+  queued
+  scheduled
+  processing
+  accepted
+  deferred
+  delivered
+  bounced
+  failed
+  rejected
+  complained
+  cancelled
+  unknown
+}
+
+enum EmailPriority {
+  high
+  normal
+  bulk
+}
+
+enum MessageCategory {
+  transactional
+  marketing
+}
+
+enum EmailErrorCategory {
+  authentication
+  invalid_recipient
+  rate_limit
+  quota_exceeded
+  network_timeout
+  provider_unavailable
+  invalid_sender
+  domain_verification
+  temporary
+  permanent
+  unknown_outcome
+}
+
+/// UUIDv7 ids sort by creation time, so (projectId, id) serves newest-first listing.
+model Email {
+  id                  String              @id @default(uuid(7)) @db.Uuid
+  organizationId      String              @db.Uuid
+  projectId           String              @db.Uuid
+  apiKeyId            String?             @db.Uuid
+  idempotencyKey      String?
+  /// Detects reuse of an idempotency key with a different body.
+  requestHash         String?
+  /// RFC 5322 Message-ID, stable across attempts.
+  messageId           String              @unique
+  status              EmailStatus         @default(queued)
+  priority            EmailPriority       @default(normal)
+  category            MessageCategory     @default(transactional)
+  fromEmail           String
+  fromName            String?
+  to                  String[]
+  cc                  String[]
+  bcc                 String[]
+  replyTo             String[]
+  subject             String
+  /// Cleared when the retention period ends.
+  html                String?
+  text                String?
+  headers             Json?
+  tags                Json?
+  metadata            Json?
+  templateVersionId   String?             @db.Uuid
+  requestedProviderId String?             @db.Uuid
+  attemptCount        Int                 @default(0)
+  lastErrorCategory   EmailErrorCategory?
+  lastErrorMessage    String?
+  scheduledAt         DateTime?           @db.Timestamptz(3)
+  /// When a waiting email is due, or when the lease of a processing one ends. Null when finished.
+  nextActionAt        DateTime?           @default(now()) @db.Timestamptz(3)
+  acceptedAt          DateTime?           @db.Timestamptz(3)
+  deliveredAt         DateTime?           @db.Timestamptz(3)
+  bodyPurgedAt        DateTime?           @db.Timestamptz(3)
+  createdAt           DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime            @updatedAt @db.Timestamptz(3)
+
+  organization    Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project         Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  apiKey          ApiKey?               @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+  templateVersion EmailTemplateVersion? @relation(fields: [templateVersionId], references: [id], onDelete: SetNull)
+  attempts        EmailAttempt[]
+  events          EmailEvent[]
+  attachments     EmailAttachment[]
+
+  @@unique([projectId, idempotencyKey])
+  @@index([projectId, id])
+  @@index([organizationId, id])
+  @@index([organizationId, status, id])
+  @@index([organizationId, fromEmail, id])
+  @@index([to], type: Gin)
+  @@index([nextActionAt])
+  @@map("emails")
+}
+
+enum AttemptStatus {
+  started
+  accepted
+  failed
+  unknown
+}
+
+/// Written before the provider is called, so a crash leaves evidence of a possible send.
+model EmailAttempt {
+  id                String              @id @default(uuid(7)) @db.Uuid
+  organizationId    String              @db.Uuid
+  emailId           String              @db.Uuid
+  providerId        String?             @db.Uuid
+  number            Int
+  status            AttemptStatus       @default(started)
+  providerMessageId String?
+  errorCategory     EmailErrorCategory?
+  errorCode         String?
+  errorMessage      String?
+  durationMs        Int?
+  startedAt         DateTime            @default(now()) @db.Timestamptz(3)
+  finishedAt        DateTime?           @db.Timestamptz(3)
+
+  email    Email     @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  provider Provider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+
+  @@unique([emailId, number])
+  /// Not unique: an idempotent provider returns the same id for a repeated request.
+  @@index([providerId, providerMessageId])
+  @@map("email_attempts")
+}
+
+enum EmailEventType {
+  accepted
+  delivered
+  deferred
+  bounced
+  failed
+  opened
+  clicked
+  complained
+}
+
+model EmailEvent {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  organizationId String         @db.Uuid
+  emailId        String         @db.Uuid
+  type           EmailEventType
+  recipient      String?
+  /// Provider event id, or a hash of the event when it has none.
+  dedupeKey      String         @unique
+  occurredAt     DateTime       @db.Timestamptz(3)
+  receivedAt     DateTime       @default(now()) @db.Timestamptz(3)
+  data           Json?
+
+  email Email @relation(fields: [emailId], references: [id], onDelete: Cascade)
+
+  @@index([emailId, occurredAt])
+  @@index([organizationId, type, occurredAt])
+  @@map("email_events")
+}
+
+model EmailAttachment {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  emailId        String   @db.Uuid
+  filename       String
+  contentType    String
+  size           Int
+  contentId      String?
+  /// Deleted together with the body of the email.
+  content        Bytes
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  email Email @relation(fields: [emailId], references: [id], onDelete: Cascade)
+
+  @@index([emailId])
+  @@map("email_attachments")
+}
+
+// ─── Templates ──────────────────────────────────────────────────────────────
+
+enum TemplateVersionStatus {
+  draft
+  published
+}
+
+model EmailTemplate {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  projectId      String   @db.Uuid
+  key            String
+  name           String
+  /// Used when a request names no language, or one without a published version.
+  defaultLocale  String   @default("tr")
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project                @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  versions     EmailTemplateVersion[]
+
+  @@unique([projectId, key])
+  @@map("email_templates")
+}
+
+model EmailTemplateVersion {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  organizationId String                @db.Uuid
+  templateId     String                @db.Uuid
+  locale         String                @default("tr")
+  version        Int
+  status         TemplateVersionStatus @default(draft)
+  subject        String
+  html           String
+  text           String?
+  /// Example values for previews and test emails.
+  sampleData     Json                  @default("{}")
+  publishedAt    DateTime?             @db.Timestamptz(3)
+  createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+
+  template EmailTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  emails   Email[]
+
+  @@unique([templateId, locale, version])
+  @@map("email_template_versions")
+}
+
+// ─── Suppression and webhooks ───────────────────────────────────────────────
+
+enum SuppressionReason {
+  hard_bounce
+  complaint
+  manual
+  unsubscribe
+}
+
+model SuppressionEntry {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  organizationId String            @db.Uuid
+  projectId      String?           @db.Uuid
+  domainId       String?           @db.Uuid
+  /// Null blocks every category.
+  category       MessageCategory?
+  email          String
+  reason         SuppressionReason
+  /// "org", "project:<id>" or "domain:<id>", plus the category. Keeps nullable scopes unique.
+  scopeKey       String
+  note           String?
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  domain       Domain?      @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, email, scopeKey])
+  @@map("suppression_entries")
+}
+
+model Webhook {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  organizationId   String   @db.Uuid
+  projectId        String   @db.Uuid
+  url              String
+  events           String[]
+  enabled          Boolean  @default(true)
+  secretKeyVersion Int
+  secretCiphertext Bytes
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  deliveries   WebhookDelivery[]
+
+  @@index([projectId])
+  @@map("webhooks")
+}
+
+enum WebhookDeliveryStatus {
+  pending
+  succeeded
+  failed
+}
+
+model WebhookDelivery {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  organizationId String                @db.Uuid
+  webhookId      String                @db.Uuid
+  eventId        String                @db.Uuid
+  status         WebhookDeliveryStatus @default(pending)
+  attemptCount   Int                   @default(0)
+  payload        Json
+  responseStatus Int?
+  lastError      String?
+  nextAttemptAt  DateTime?             @db.Timestamptz(3)
+  createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+  deliveredAt    DateTime?             @db.Timestamptz(3)
+
+  webhook Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  @@unique([webhookId, eventId])
+  @@index([status, nextAttemptAt])
+  @@map("webhook_deliveries")
+}
+
+// ─── Operations ─────────────────────────────────────────────────────────────
+
+/// Written with the change it announces. The worker deletes it after handing it to the queue.
+model OutboxEvent {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  type           String
+  aggregateId    String   @db.Uuid
+  payload        Json
+  availableAt    DateTime @default(now()) @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([availableAt])
+  @@map("outbox_events")
+}
+
+/// Append-only for the application role. Null organization means a platform event.
+model AuditLog {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String?  @db.Uuid
+  userId         String?  @db.Uuid
+  action         String
+  targetType     String?
+  targetId       String?
+  ip             String?
+  requestId      String?
+  data           Json?
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, id])
+  @@map("audit_logs")
+}

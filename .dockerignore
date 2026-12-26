@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.turbo
+**/generated
+.git
+.env
+.env.*
+!.env.example
+*.md
+backups
+server-test.json
+.certs
