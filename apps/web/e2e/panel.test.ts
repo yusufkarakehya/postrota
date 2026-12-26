@@ -1,13 +1,13 @@
 import { generateKeyPairSync } from 'node:crypto';
-import { createDatabase } from '@bitig/database';
-import { EmailApiError, EmailClient } from '@bitig/sdk';
-import { Keyring, openContent } from '@bitig/shared';
+import { createDatabase } from '@postrota/database';
+import { EmailApiError, EmailClient } from '@postrota/sdk';
+import { Keyring, openContent } from '@postrota/shared';
 import { expect, test, type Page } from '@playwright/test';
 import { ADMIN, ENCRYPTION_KEYS, PORTS } from './settings.mjs';
 
 const OWNER_URL =
   process.env.E2E_DATABASE_OWNER_URL ??
-  'postgresql://bitig:bitig_owner_dev@localhost:55440/bitig_e2e_test';
+  'postgresql://postrota:postrota_owner_dev@localhost:55440/postrota_e2e_test';
 const DOMAIN = 'panel-test.example';
 
 test.describe.configure({ mode: 'serial' });
@@ -162,7 +162,7 @@ test('shows emails sent with the SDK and what happened to them', async () => {
   const download = page.waitForEvent('download');
   await page.goto('/emails');
   await button('CSV indir').click();
-  expect((await download).suggestedFilename()).toMatch(/^bitig-emails-.*\.csv$/);
+  expect((await download).suggestedFilename()).toMatch(/^postrota-emails-.*\.csv$/);
 });
 
 test('edits, previews and publishes a template', async () => {
@@ -252,7 +252,7 @@ test('explains how SMTP and Oracle report what happened', async () => {
   await page.getByRole('menuitem', { name: 'Teslim bildirimleri' }).click();
   await button('Sır oluştur').click();
   await expect(dialog().locator('code').last()).toHaveText(
-    new RegExp(`^http://bitig:[\\w-]+@localhost:${PORTS.api}/webhooks/providers/[\\w-]+$`),
+    new RegExp(`^http://postrota:[\\w-]+@localhost:${PORTS.api}/webhooks/providers/[\\w-]+$`),
   );
   if (process.env.E2E_SCREENSHOTS) {
     await page.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/oracle-webhook.png` });
@@ -282,7 +282,7 @@ test('opens every page without an error', async () => {
   for (const [path, title] of Object.entries(pages)) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-    await expect(page).toHaveTitle(`${title} · Bitig`);
+    await expect(page).toHaveTitle(`${title} · Postrota`);
     await page.waitForLoadState('networkidle');
     await expect(page.getByText('Yüklenemedi')).toHaveCount(0);
     if (process.env.E2E_SCREENSHOTS) {

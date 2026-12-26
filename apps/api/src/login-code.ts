@@ -1,5 +1,5 @@
-import { createDatabase } from '@bitig/database';
-import { generateRescueCode, rescueCodeHash } from '@bitig/shared';
+import { createDatabase } from '@postrota/database';
+import { generateRescueCode, rescueCodeHash } from '@postrota/shared';
 
 /**
  * Makes a login code on the server, for when the email with the code does not arrive. It replaces

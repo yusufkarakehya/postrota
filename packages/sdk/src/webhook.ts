@@ -10,7 +10,7 @@ export interface WebhookEvent {
 const TOLERANCE_SECONDS = 5 * 60;
 
 /**
- * Checks that a webhook came from Bitig and was not changed, and returns its content.
+ * Checks that a webhook came from Postrota and was not changed, and returns its content.
  * `body` must be the exact text of the request, before any JSON parsing.
  */
 export function verifyWebhook(

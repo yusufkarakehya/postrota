@@ -1,7 +1,8 @@
 {
-  "name": "@bitig/worker",
+  "name": "@postrota/worker",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "files": [
     "dist"
@@ -14,9 +15,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@bitig/database": "workspace:*",
-    "@bitig/email-providers": "workspace:*",
-    "@bitig/shared": "workspace:*",
+    "@postrota/database": "workspace:*",
+    "@postrota/email-providers": "workspace:*",
+    "@postrota/shared": "workspace:*",
     "bullmq": "6.9.2",
     "ioredis": "6.2.0",
     "pino": "10.4.0",

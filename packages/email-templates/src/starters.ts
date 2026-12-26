@@ -282,7 +282,7 @@ export const STARTERS: Starter[] = Object.entries(COPIES).flatMap(([key, copies]
       subject: copy.subject,
       html: toHtml(copy, locale),
       text: toText(copy, locale),
-      sampleData: { appName: 'Bitig', ...copies.sample },
+      sampleData: { appName: 'Postrota', ...copies.sample },
     };
   }),
 );
@@ -290,16 +290,16 @@ export const STARTERS: Starter[] = Object.entries(COPIES).flatMap(([key, copies]
 const INVITATION: Record<Locale, Copy> = {
   tr: {
     name: 'Davet',
-    subject: '{{organizationName}} seni Bitig paneline davet etti',
-    title: 'Bitig paneline davet edildin',
+    subject: '{{organizationName}} seni Postrota paneline davet etti',
+    title: 'Postrota paneline davet edildin',
     lines: ['{{organizationName}} kuruluşuna katılmak için düğmeye bas.'],
     button: { label: 'Daveti kabul et', url: '{{actionUrl}}' },
     note: 'Bağlantı 7 gün geçerli. Bu daveti beklemiyorsan e-postayı yok say.',
   },
   en: {
     name: 'Invitation',
-    subject: '{{organizationName}} invited you to Bitig',
-    title: 'You are invited to Bitig',
+    subject: '{{organizationName}} invited you to Postrota',
+    title: 'You are invited to Postrota',
     lines: ['Press the button to join {{organizationName}}.'],
     button: { label: 'Accept invitation', url: '{{actionUrl}}' },
     note: 'The link is valid for 7 days. Ignore this email if you did not expect it.',
@@ -310,23 +310,23 @@ const INVITATION: Record<Locale, Copy> = {
 const LOGIN_CODE: Record<Locale, Copy> = {
   tr: {
     name: 'Giriş kodu',
-    subject: 'Bitig giriş kodun',
+    subject: 'Postrota giriş kodun',
     title: 'Giriş kodun',
-    lines: ['Merhaba {{name}},', 'Bitig paneline girmek için bu kodu yaz:'],
+    lines: ['Merhaba {{name}},', 'Postrota paneline girmek için bu kodu yaz:'],
     code: '{{code}}',
     note: 'Kod 10 dakika geçerli. Girişi sen yapmadıysan şifreni hemen değiştir ve kodu kimseyle paylaşma.',
   },
   en: {
     name: 'Login code',
-    subject: 'Your Bitig login code',
+    subject: 'Your Postrota login code',
     title: 'Your login code',
-    lines: ['Hello {{name}},', 'Enter this code to log in to Bitig:'],
+    lines: ['Hello {{name}},', 'Enter this code to log in to Postrota:'],
     code: '{{code}}',
     note: 'The code is valid for 10 minutes. If this was not you, change your password at once and share the code with nobody.',
   },
 };
 
-/** What Bitig itself sends to the users of its dashboard. */
+/** What Postrota itself sends to the users of its dashboard. */
 export function systemTemplate(
   kind: 'invitation' | 'password-reset' | 'login-code',
   locale: Locale,

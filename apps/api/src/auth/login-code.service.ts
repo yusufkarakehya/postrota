@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import type { Database, Tx, User } from '@bitig/database';
+import type { Database, Tx, User } from '@postrota/database';
 import {
   AppError,
   generateToken,
@@ -8,7 +8,7 @@ import {
   RESCUE_CODE,
   rescueCodeHash,
   tokenMatchesHash,
-} from '@bitig/shared';
+} from '@postrota/shared';
 import { AuditService, type Actor } from '../infra/audit.service.js';
 import { DATABASE } from '../infra/infra.module.js';
 import { RateLimiter } from '../infra/rate-limiter.js';

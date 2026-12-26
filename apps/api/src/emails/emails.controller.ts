@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Headers, HttpCode, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
-import { AppError } from '@bitig/shared';
+import { AppError } from '@postrota/shared';
 import { CurrentApiKey, RequireApiKey, type ApiKeyAuth } from '../access/access.js';
 import { UuidParam } from '../common/validation.js';
 import { BatchDto, ListEmailsQuery, SendEmailDto } from './emails.dto.js';

@@ -39,7 +39,7 @@ describe('POST /v1/emails', () => {
       events: await tx.outboxEvent.findMany(),
     }));
     expect(email).toMatchObject({
-      fromName: 'Bitig',
+      fromName: 'Postrota',
       to: ['a@example.net'],
       cc: ['b@example.net'],
     });
@@ -240,7 +240,7 @@ describe('providers', () => {
 it('verifies a domain through its TXT record', async () => {
   const domain = await t.post('/domains', { name: 'New.Example.org.' });
   const { name, value } = domain.verificationRecord as { name: string; value: string };
-  expect(name).toBe('_bitig.new.example.org');
+  expect(name).toBe('_postrota.new.example.org');
   const txt = vi.spyOn(h.app.get(DnsResolver), 'txt');
   const verify = () => h.call('post', `${t.path}/domains/${domain.id}/verify`, { token: t.token });
   txt.mockResolvedValueOnce(['something else']);

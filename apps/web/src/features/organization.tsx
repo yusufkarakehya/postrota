@@ -1,6 +1,6 @@
 'use client';
 
-import { type RoleKey } from '@bitig/shared';
+import { type RoleKey } from '@postrota/shared';
 import type {
   AuditLog,
   Invitation,
@@ -8,7 +8,7 @@ import type {
   NewInvitation,
   Project,
   SystemEmail,
-} from '@bitig/api/contract';
+} from '@postrota/api/contract';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, Mail, Plus, Trash2, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';

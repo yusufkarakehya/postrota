@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { attachmentContext, openContent } from '@bitig/shared';
+import { attachmentContext, openContent } from '@postrota/shared';
 import { csvCell } from '../src/emails/manage-emails.service.js';
 import { Harness, keyring } from './harness.js';
 

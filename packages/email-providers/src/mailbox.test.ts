@@ -207,7 +207,7 @@ describe('the mailbox of Generic SMTP', () => {
 
 describe('Oracle logs', () => {
   const webhook = PROVIDERS.oracle.webhook!;
-  const basic = `Basic ${Buffer.from('bitig:s3cret').toString('base64')}`;
+  const basic = `Basic ${Buffer.from('postrota:s3cret').toString('base64')}`;
   const send = (body: unknown, headers: Record<string, string> = {}) =>
     webhook.receive(
       { headers: { authorization: basic, ...headers }, body: JSON.stringify(body) },

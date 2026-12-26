@@ -1,7 +1,8 @@
 {
-  "name": "@bitig/api",
+  "name": "@postrota/api",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
     "./contract": {
@@ -19,10 +20,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@bitig/database": "workspace:*",
-    "@bitig/email-providers": "workspace:*",
-    "@bitig/email-templates": "workspace:*",
-    "@bitig/shared": "workspace:*",
+    "@postrota/database": "workspace:*",
+    "@postrota/email-providers": "workspace:*",
+    "@postrota/email-templates": "workspace:*",
+    "@postrota/shared": "workspace:*",
     "@nestjs/common": "12.7.6",
     "@nestjs/core": "12.7.6",
     "@nestjs/jwt": "12.0.6",

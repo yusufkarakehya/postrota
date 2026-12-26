@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Email, EmailEventType, Prisma, Tx } from '@bitig/database';
+import type { Email, EmailEventType, Prisma, Tx } from '@postrota/database';
 
 export interface NewEvent {
   type: EmailEventType;

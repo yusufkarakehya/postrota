@@ -7,8 +7,8 @@ import {
   type Prisma,
   type Project,
   type Tx,
-} from '@bitig/database';
-import { renderTemplate, TemplateError } from '@bitig/email-templates';
+} from '@postrota/database';
+import { renderTemplate, TemplateError } from '@postrota/email-templates';
 import {
   AppError,
   attachmentContext,
@@ -16,7 +16,7 @@ import {
   notFound,
   quotaWindow,
   sealContent,
-} from '@bitig/shared';
+} from '@postrota/shared';
 import { isEmail } from 'class-validator';
 import type { ApiKeyAuth } from '../access/access.js';
 import { pageArgs, toPage } from '../common/pagination.js';
@@ -99,7 +99,7 @@ export class EmailsService {
     return { data: results };
   }
 
-  /** The only way an email enters the system: API, batch, test emails and Bitig's own emails. */
+  /** The only way an email enters the system: API, batch, test emails and Postrota's own emails. */
   accept(
     project: Project,
     dto: SendEmailDto,

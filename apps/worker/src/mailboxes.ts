@@ -1,11 +1,11 @@
-import type { Database, Tx } from '@bitig/database';
+import type { Database, Tx } from '@postrota/database';
 import {
   PROVIDER_TYPES,
   providerDefinition,
   type MailboxPosition,
   type OpenProvider,
   type ProviderEvent,
-} from '@bitig/email-providers';
+} from '@postrota/email-providers';
 import type { Logger } from 'pino';
 import { applyProviderEvent } from './provider-events.js';
 

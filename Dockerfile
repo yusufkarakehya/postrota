@@ -19,10 +19,10 @@ RUN --mount=type=secret,id=ca pnpm install --frozen-lockfile
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN --mount=type=secret,id=ca pnpm build
-RUN --mount=type=secret,id=ca pnpm --filter @bitig/api deploy --prod --legacy /out/api
-RUN --mount=type=secret,id=ca pnpm --filter @bitig/worker deploy --prod --legacy /out/worker
+RUN --mount=type=secret,id=ca pnpm --filter @postrota/api deploy --prod --legacy /out/api
+RUN --mount=type=secret,id=ca pnpm --filter @postrota/worker deploy --prod --legacy /out/worker
 # With development packages: the Prisma CLI applies the migrations.
-RUN --mount=type=secret,id=ca pnpm --filter @bitig/database deploy --legacy /out/migrate
+RUN --mount=type=secret,id=ca pnpm --filter @postrota/database deploy --legacy /out/migrate
 
 FROM node:22-bookworm-slim AS migrate
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*

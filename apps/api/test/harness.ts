@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { createDatabase, hashPassword, type Database } from '@bitig/database';
-import { API_KEY_SCOPES, Keyring, openContent, type RoleKey } from '@bitig/shared';
+import { createDatabase, hashPassword, type Database } from '@postrota/database';
+import { API_KEY_SCOPES, Keyring, openContent, type RoleKey } from '@postrota/shared';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
@@ -135,7 +135,10 @@ export class Harness {
     const put = (url: string, ids: string[]) => request('put')(url, { ids });
     const provider = await post('/providers', { name: 'Fake', type: 'fake' });
     const domain = await post('/domains', { name: 'example.com' });
-    const sender = await post('/senders', { email: 'noreply@example.com', displayName: 'Bitig' });
+    const sender = await post('/senders', {
+      email: 'noreply@example.com',
+      displayName: 'Postrota',
+    });
     await this.db.withTenant(org.id, (tx) =>
       tx.domain.update({ where: { id: domain.id }, data: { verifiedAt: new Date() } }),
     );

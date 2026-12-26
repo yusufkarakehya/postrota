@@ -1,4 +1,4 @@
-# Bitig
+# Postrota
 
 Çok sağlayıcılı e-posta orkestrasyon platformu. Önce [PROGRESS.md](PROGRESS.md) oku; tasarım kararları [ARCHITECTURE.md](ARCHITECTURE.md) içinde.
 
@@ -8,7 +8,7 @@
 - `pnpm db:setup` migration, roller, ilk yönetici
 - `pnpm dev` geliştirme sunucusu
 - `pnpm check` build, tip, lint, format, test. Bir aşama bitmeden önce temiz olmalı.
-- `pnpm --filter "@bitig/web" test:e2e` panelin tarayıcı testleri, önce `pnpm build` ister. Yüklü Edge için `E2E_BROWSER_CHANNEL=msedge`.
+- `pnpm --filter "@postrota/web" test:e2e` panelin tarayıcı testleri, önce `pnpm build` ister. Yüklü Edge için `E2E_BROWSER_CHANNEL=msedge`.
 
 ## Kurallar
 

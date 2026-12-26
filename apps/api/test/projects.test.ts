@@ -125,7 +125,7 @@ describe('API keys', () => {
   it('cannot be guessed at speed', async () => {
     const ip = '192.0.2.77';
     const statuses: number[] = [];
-    for (let i = 0; i < 31; i++) statuses.push((await useKey('btg_nope', ip)).status);
+    for (let i = 0; i < 31; i++) statuses.push((await useKey('prt_nope', ip)).status);
     expect(statuses.slice(0, 30).every((status) => status === 401)).toBe(true);
     expect(statuses[30]).toBe(429);
   });

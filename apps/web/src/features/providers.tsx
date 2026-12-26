@@ -8,7 +8,7 @@ import type {
   ProviderTypeInfo,
   RemoteQuotaResult,
   Sender,
-} from '@bitig/api/contract';
+} from '@postrota/api/contract';
 import { MoreHorizontal, Plus, Server } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -311,8 +311,8 @@ function QuotaForm({ provider, onDone }: { provider: Provider; onDone: () => voi
       }}
     >
       <Notice>
-        Limitleri sağlayıcının kendi panelinden veya sözleşmenden al. Bitig sayıları tahmin etmez.
-        Sayılar alıcı sayısıdır.
+        Limitleri sağlayıcının kendi panelinden veya sözleşmenden al. Postrota sayıları tahmin
+        etmez. Sayılar alıcı sayısıdır.
       </Notice>
       <div className="grid gap-4 sm:grid-cols-3">
         <TextField name="hourlyLimit" label="Saatlik" {...number} />
@@ -463,7 +463,7 @@ function WebhookForm({ provider, onDone }: { provider: Provider; onDone: () => v
               </>
             )}
           </Notice>
-          <CopyValue value={isOracle ? address.replace('://', `://bitig:${secret}@`) : secret} />
+          <CopyValue value={isOracle ? address.replace('://', `://postrota:${secret}@`) : secret} />
           <div className="flex justify-end">
             <Button variant="primary" onClick={onDone}>
               Kaydettim

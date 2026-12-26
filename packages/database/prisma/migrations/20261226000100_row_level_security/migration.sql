@@ -1,25 +1,25 @@
 -- The application role. infrastructure/postgres/init.sh gives it a password;
--- on managed PostgreSQL run: ALTER ROLE bitig_app LOGIN PASSWORD '...';
+-- on managed PostgreSQL run: ALTER ROLE postrota_app LOGIN PASSWORD '...';
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'bitig_app') THEN
-    CREATE ROLE bitig_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'postrota_app') THEN
+    CREATE ROLE postrota_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
   END IF;
 END $$;
 
-GRANT USAGE ON SCHEMA public TO bitig_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO bitig_app;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO bitig_app;
+GRANT USAGE ON SCHEMA public TO postrota_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO postrota_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO postrota_app;
 
 -- Reference data is changed by the setup script only.
-REVOKE INSERT, UPDATE, DELETE ON roles, permissions, role_permissions FROM bitig_app;
+REVOKE INSERT, UPDATE, DELETE ON roles, permissions, role_permissions FROM postrota_app;
 -- Audit logs are append-only for the application.
-REVOKE UPDATE, DELETE ON audit_logs FROM bitig_app;
+REVOKE UPDATE, DELETE ON audit_logs FROM postrota_app;
 -- Prisma's own table does not exist when it replays migrations in a shadow database.
 DO $$
 BEGIN
   IF to_regclass('public._prisma_migrations') IS NOT NULL THEN
-    REVOKE ALL ON _prisma_migrations FROM bitig_app;
+    REVOKE ALL ON _prisma_migrations FROM postrota_app;
   END IF;
 END $$;
 

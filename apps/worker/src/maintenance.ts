@@ -1,6 +1,6 @@
-import type { Database } from '@bitig/database';
-import { ProviderError } from '@bitig/email-providers';
-import { DISMISSED } from '@bitig/shared';
+import type { Database } from '@postrota/database';
+import { ProviderError } from '@postrota/email-providers';
+import { DISMISSED } from '@postrota/shared';
 import type { Logger } from 'pino';
 import type { Config } from './config.js';
 import { recordProviderFailure } from './health.js';

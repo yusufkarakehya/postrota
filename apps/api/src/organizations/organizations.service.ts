@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Database, Tx, User } from '@bitig/database';
-import { AppError, generateToken, hashToken, notFound, type RoleKey } from '@bitig/shared';
+import type { Database, Tx, User } from '@postrota/database';
+import { AppError, generateToken, hashToken, notFound, type RoleKey } from '@postrota/shared';
 import type { UserAuth } from '../access/access.js';
 import { pageArgs, toPage, type PageQuery } from '../common/pagination.js';
 import { CONFIG, type Config } from '../config.js';

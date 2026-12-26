@@ -1,6 +1,6 @@
 'use client';
 
-import type { Overview, Stats } from '@bitig/api/contract';
+import type { Overview, Stats } from '@postrota/api/contract';
 import { ArrowRight, Rocket } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';

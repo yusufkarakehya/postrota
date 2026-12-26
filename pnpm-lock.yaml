@@ -35,16 +35,16 @@ importers:
 
   apps/api:
     dependencies:
-      '@bitig/database':
+      '@postrota/database':
         specifier: workspace:*
         version: link:../../packages/database
-      '@bitig/email-providers':
+      '@postrota/email-providers':
         specifier: workspace:*
         version: link:../../packages/email-providers
-      '@bitig/email-templates':
+      '@postrota/email-templates':
         specifier: workspace:*
         version: link:../../packages/email-templates
-      '@bitig/shared':
+      '@postrota/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@nestjs/common':
@@ -187,16 +187,16 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@bitig/api':
+      '@postrota/api':
         specifier: workspace:*
         version: link:../api
-      '@bitig/database':
+      '@postrota/database':
         specifier: workspace:*
         version: link:../../packages/database
-      '@bitig/sdk':
+      '@postrota/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
-      '@bitig/shared':
+      '@postrota/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@playwright/test':
@@ -226,13 +226,13 @@ importers:
 
   apps/worker:
     dependencies:
-      '@bitig/database':
+      '@postrota/database':
         specifier: workspace:*
         version: link:../../packages/database
-      '@bitig/email-providers':
+      '@postrota/email-providers':
         specifier: workspace:*
         version: link:../../packages/email-providers
-      '@bitig/shared':
+      '@postrota/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       bullmq:
@@ -260,7 +260,7 @@ importers:
 
   packages/database:
     dependencies:
-      '@bitig/shared':
+      '@postrota/shared':
         specifier: workspace:*
         version: link:../shared
       '@prisma/adapter-pg':
@@ -282,7 +282,7 @@ importers:
 
   packages/email-providers:
     dependencies:
-      '@bitig/shared':
+      '@postrota/shared':
         specifier: workspace:*
         version: link:../shared
       imapflow:

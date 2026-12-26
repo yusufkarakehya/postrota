@@ -1,22 +1,22 @@
-# @bitig/sdk
+# @postrota/sdk
 
-Bitig API'sinin TypeScript istemcisi. Node.js 20+ ister, bağımlılığı yoktur.
+Postrota API'sinin TypeScript istemcisi. Node.js 20+ ister, bağımlılığı yoktur.
 
-> **API anahtarını tarayıcıya veya mobil uygulamaya koyma.** Oraya giren anahtar herkesin eline geçer ve senin adına e-posta gönderilir. SDK tarayıcıda çalışmayı reddeder. Mobil veya web uygulaman kendi sunucuna istek atsın, sunucun Bitig'i çağırsın.
+> **API anahtarını tarayıcıya veya mobil uygulamaya koyma.** Oraya giren anahtar herkesin eline geçer ve senin adına e-posta gönderilir. SDK tarayıcıda çalışmayı reddeder. Mobil veya web uygulaman kendi sunucuna istek atsın, sunucun Postrota'yı çağırsın.
 
 Paket npm'de yayımlanmadı. Başka bir projede kullanmak için `pnpm build` sonrası bu klasörde `pnpm pack` çalıştır, çıkan `.tgz` dosyasını projene ekle.
 
 ## Gönderim
 
 ```ts
-import { EmailApiError, EmailClient } from '@bitig/sdk';
+import { EmailApiError, EmailClient } from '@postrota/sdk';
 
-const bitig = new EmailClient({
-  apiKey: process.env.BITIG_API_KEY!,
+const postrota = new EmailClient({
+  apiKey: process.env.POSTROTA_API_KEY!,
   baseUrl: 'https://mail-api.example.com',
 });
 
-const { id } = await bitig.send(
+const { id } = await postrota.send(
   {
     from: 'Mağaza <noreply@example.com>',
     to: 'ayse@example.net',
@@ -24,7 +24,7 @@ const { id } = await bitig.send(
   },
   { idempotencyKey: `welcome-${user.id}` },
 );
-const { status } = await bitig.get(id);
+const { status } = await postrota.get(id);
 ```
 
 - `idempotencyKey` ver: aynı anahtar ikinci bir e-posta göndermez. Vermezsen yalnızca tek çağrının kendi tekrarları korunur.
@@ -37,7 +37,7 @@ const { status } = await bitig.get(id);
 `listAll` sayfaları gerektikçe getirir ve `cursor` değerini kendisi yönetir. `limit` sayfa boyutunu belirler. Döngüden `break` ile çıkarsan sonraki sayfa istenmez.
 
 ```ts
-for await (const email of bitig.listAll({ status: 'failed', limit: 50 })) {
+for await (const email of postrota.listAll({ status: 'failed', limit: 50 })) {
   console.log(email.id);
 }
 ```
@@ -52,8 +52,8 @@ for await (const email of bitig.listAll({ status: 'failed', limit: 50 })) {
       inject: [ConfigService],
       useFactory: (config: ConfigService) =>
         new EmailClient({
-          apiKey: config.getOrThrow('BITIG_API_KEY'),
-          baseUrl: config.getOrThrow('BITIG_URL'),
+          apiKey: config.getOrThrow('POSTROTA_API_KEY'),
+          baseUrl: config.getOrThrow('POSTROTA_URL'),
         }),
     },
   ],
@@ -67,13 +67,13 @@ export class EmailModule {}
 İstemciyi yalnızca sunucu tarafında oluştur ve değişkene `NEXT_PUBLIC_` öneki **verme**:
 
 ```ts
-// lib/bitig.ts
+// lib/postrota.ts
 import 'server-only';
-import { EmailClient } from '@bitig/sdk';
+import { EmailClient } from '@postrota/sdk';
 
-export const bitig = new EmailClient({
-  apiKey: process.env.BITIG_API_KEY!,
-  baseUrl: process.env.BITIG_URL!,
+export const postrota = new EmailClient({
+  apiKey: process.env.POSTROTA_API_KEY!,
+  baseUrl: process.env.POSTROTA_URL!,
 });
 ```
 
@@ -82,14 +82,14 @@ export const bitig = new EmailClient({
 Gövdeyi JSON'a çevirmeden, geldiği gibi ver:
 
 ```ts
-// app/api/bitig/route.ts
-import { verifyWebhook } from '@bitig/sdk';
+// app/api/postrota/route.ts
+import { verifyWebhook } from '@postrota/sdk';
 
 export async function POST(request: Request) {
   const event = verifyWebhook(
     await request.text(),
     Object.fromEntries(request.headers),
-    process.env.BITIG_WEBHOOK_SECRET!,
+    process.env.POSTROTA_WEBHOOK_SECRET!,
   );
   // Aynı olay birden fazla gelebilir; event.id ile ayırt et.
   return new Response(null, { status: 204 });

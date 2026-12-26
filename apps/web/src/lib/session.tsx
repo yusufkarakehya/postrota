@@ -1,7 +1,7 @@
 'use client';
 
-import type { PermissionKey } from '@bitig/shared';
-import type { Me, Session } from '@bitig/api/contract';
+import type { PermissionKey } from '@postrota/shared';
+import type { Me, Session } from '@postrota/api/contract';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
@@ -27,7 +27,7 @@ interface SessionContext {
 }
 
 const Context = createContext<SessionContext | null>(null);
-const STORAGE_KEY = 'bitig:organization';
+const STORAGE_KEY = 'postrota:organization';
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const queries = useQueryClient();

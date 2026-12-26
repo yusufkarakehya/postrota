@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, Tx } from '@bitig/database';
+import type { Prisma, Tx } from '@postrota/database';
 
 export interface Actor {
   userId: string | null;

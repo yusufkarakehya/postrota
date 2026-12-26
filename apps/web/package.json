@@ -1,7 +1,8 @@
 {
-  "name": "@bitig/web",
+  "name": "@postrota/web",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "build": "next build",
@@ -30,10 +31,10 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@bitig/api": "workspace:*",
-    "@bitig/database": "workspace:*",
-    "@bitig/sdk": "workspace:*",
-    "@bitig/shared": "workspace:*",
+    "@postrota/api": "workspace:*",
+    "@postrota/database": "workspace:*",
+    "@postrota/sdk": "workspace:*",
+    "@postrota/shared": "workspace:*",
     "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "^22.20.8",

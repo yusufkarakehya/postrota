@@ -1,5 +1,5 @@
-import type { ProviderHealth, Tx } from '@bitig/database';
-import type { ErrorCategory, ProviderError } from '@bitig/email-providers';
+import type { ProviderHealth, Tx } from '@postrota/database';
+import type { ErrorCategory, ProviderError } from '@postrota/email-providers';
 import type { Config } from './config.js';
 
 const MAX_OPEN_SECONDS = 60 * 60;

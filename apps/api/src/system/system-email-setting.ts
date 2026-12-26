@@ -1,6 +1,6 @@
-import type { Tx } from '@bitig/database';
-import { LOCALES } from '@bitig/email-templates';
-import type { PermissionKey } from '@bitig/shared';
+import type { Tx } from '@postrota/database';
+import { LOCALES } from '@postrota/email-templates';
+import type { PermissionKey } from '@postrota/shared';
 import { z } from 'zod';
 
 export const SYSTEM_EMAIL_KEY = 'system_email';
@@ -18,7 +18,7 @@ const CHANGES_SENDING: ReadonlySet<PermissionKey> = new Set([
 ]);
 
 /**
- * Emails of Bitig itself carry password reset links, also those of platform administrators. In
+ * Emails of Postrota itself carry password reset links, also those of platform administrators. In
  * the organization that sends them, only platform administrators may choose where they go.
  * `tx` has to belong to that organization: it only sees its own projects.
  */

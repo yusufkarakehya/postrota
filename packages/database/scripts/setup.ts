@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PERMISSIONS, ROLES, type RoleKey } from '@bitig/shared';
+import { PERMISSIONS, ROLES, type RoleKey } from '@postrota/shared';
 import { createDatabase, hashPassword, type Database } from '../src/index.js';
 
 /** Applies migrations, syncs roles and creates the first administrator. Safe to run repeatedly. */
@@ -55,7 +55,7 @@ async function createFirstAdmin(db: Database) {
     });
     const owner = await tx.role.findUniqueOrThrow({ where: { key: 'owner' } });
     const organization = await tx.organization.create({
-      data: { name: process.env.SEED_ORGANIZATION_NAME || 'Bitig' },
+      data: { name: process.env.SEED_ORGANIZATION_NAME || 'Postrota' },
     });
     await tx.organizationMember.create({
       data: { organizationId: organization.id, userId: user.id, roleId: owner.id },

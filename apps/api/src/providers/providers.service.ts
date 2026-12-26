@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { loadQuotaStates, type Database, type Prisma, type Tx } from '@bitig/database';
+import { loadQuotaStates, type Database, type Prisma, type Tx } from '@postrota/database';
 import {
   credentialContext,
   PROVIDER_TYPES,
@@ -9,7 +9,7 @@ import {
   type EmailProvider,
   type OpenProvider,
   webhookSecretContext,
-} from '@bitig/email-providers';
+} from '@postrota/email-providers';
 import {
   AppError,
   effectiveLimits,
@@ -18,7 +18,7 @@ import {
   notFound,
   QUOTA_PERIODS,
   quotaKey,
-} from '@bitig/shared';
+} from '@postrota/shared';
 import type { Redis } from 'ioredis';
 import { z } from 'zod';
 import { pageArgs, toPage, type PageQuery } from '../common/pagination.js';
@@ -223,7 +223,7 @@ export class ProvidersService {
     });
   }
 
-  /** For emails that were sent past Bitig, or when the provider counts differently. */
+  /** For emails that were sent past Postrota, or when the provider counts differently. */
   async correctUsage(
     orgId: string,
     providerId: string,
@@ -260,7 +260,7 @@ export class ProvidersService {
     });
   }
 
-  /** Returns the secret only when Bitig made it, because then it has to be entered elsewhere. */
+  /** Returns the secret only when Postrota made it, because then it has to be entered elsewhere. */
   setWebhookSecret(orgId: string, providerId: string, given: string | undefined, actor: Actor) {
     return this.db.withTenant(orgId, async (tx) => {
       const { type, credential } = await this.find(tx, providerId);
@@ -273,7 +273,7 @@ export class ProvidersService {
           'validation_failed',
           given === undefined
             ? 'Enter the secret from the dashboard of the provider'
-            : 'Bitig makes the secret for this provider',
+            : 'Postrota makes the secret for this provider',
         );
       }
       const secret = given ?? generateToken();
@@ -335,9 +335,9 @@ export class ProvidersService {
         cc: [],
         bcc: [],
         replyTo: [],
-        subject: 'Bitig test e-postası',
-        text: 'Bu e-posta Bitig sağlayıcı testi için gönderildi. Ulaştıysa sağlayıcı çalışıyor.',
-        html: '<p>Bu e-posta Bitig sağlayıcı testi için gönderildi.</p><p>Ulaştıysa sağlayıcı çalışıyor.</p>',
+        subject: 'Postrota test e-postası',
+        text: 'Bu e-posta Postrota sağlayıcı testi için gönderildi. Ulaştıysa sağlayıcı çalışıyor.',
+        html: '<p>Bu e-posta Postrota sağlayıcı testi için gönderildi.</p><p>Ulaştıysa sağlayıcı çalışıyor.</p>',
         headers: {},
       });
       return { status: 'accepted' as const, providerMessageId };

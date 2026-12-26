@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { AppError } from '@bitig/shared';
+import { AppError } from '@postrota/shared';
 import { CurrentActor, CurrentUser, type UserAuth } from '../access/access.js';
 import type { Actor } from '../infra/audit.service.js';
 import { SystemEmailDto } from './system.dto.js';

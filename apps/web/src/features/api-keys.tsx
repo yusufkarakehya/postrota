@@ -1,7 +1,7 @@
 'use client';
 
-import type { ApiKeyScope } from '@bitig/shared';
-import type { ApiKey, NewApiKey, Project } from '@bitig/api/contract';
+import type { ApiKeyScope } from '@postrota/shared';
+import type { ApiKey, NewApiKey, Project } from '@postrota/api/contract';
 import { KeyRound, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
@@ -157,7 +157,7 @@ export function ApiKeysCard({ projectId, canCreate }: { projectId: string; canCr
           <>
             <p className="font-medium">{original.name}</p>
             <code className="font-mono text-xs text-muted-foreground">
-              btg_{original.publicId}_…
+              prt_{original.publicId}_…
             </code>
           </>
         ),

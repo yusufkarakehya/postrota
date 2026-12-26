@@ -1,6 +1,7 @@
 {
-  "name": "bitig",
+  "name": "postrota",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@10.13.1",
   "engines": {
@@ -17,7 +18,7 @@
     "check": "pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "infra:up": "docker-compose up -d --wait postgres redis",
     "infra:down": "docker-compose down",
-    "db:setup": "pnpm --filter @bitig/database build && pnpm --filter @bitig/database db:setup"
+    "db:setup": "pnpm --filter @postrota/database build && pnpm --filter @postrota/database db:setup"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

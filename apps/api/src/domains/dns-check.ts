@@ -1,4 +1,4 @@
-import type { DnsRecord } from '@bitig/email-providers';
+import type { DnsRecord } from '@postrota/email-providers';
 import type { DnsResolver } from '../infra/dns-resolver.js';
 
 /** RFC 7208: receivers give up on an SPF record that needs more lookups than this. */

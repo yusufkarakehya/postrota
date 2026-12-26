@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import type { Database, Prisma, Tx } from '@bitig/database';
-import { ProviderError, type OpenProvider } from '@bitig/email-providers';
-import { AppError, notFound } from '@bitig/shared';
+import type { Database, Prisma, Tx } from '@postrota/database';
+import { ProviderError, type OpenProvider } from '@postrota/email-providers';
+import { AppError, notFound } from '@postrota/shared';
 import { pageArgs, toPage, type PageQuery } from '../common/pagination.js';
 import { AuditService, type Actor } from '../infra/audit.service.js';
 import { DnsResolver } from '../infra/dns-resolver.js';
@@ -39,8 +39,8 @@ const SENDER = {
   domain: { select: { id: true, name: true, verifiedAt: true } },
 } as const;
 
-const recordName = (domain: string) => `_bitig.${domain}`;
-const recordValue = (token: string) => `bitig-verification=${token}`;
+const recordName = (domain: string) => `_postrota.${domain}`;
+const recordValue = (token: string) => `postrota-verification=${token}`;
 
 function present({
   verificationToken,

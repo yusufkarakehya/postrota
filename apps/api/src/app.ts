@@ -23,7 +23,7 @@ export async function createApp(config: Config): Promise<NestExpressApplication>
   // Room for 10 MB of attachments, which base64 makes a third larger.
   const large = json({ limit: '15mb' });
   app.use('/v1/emails', (request: Request, response: Response, next: NextFunction) => {
-    const hasKey = /^Bearer btg_/.test(request.headers.authorization ?? '');
+    const hasKey = /^Bearer prt_/.test(request.headers.authorization ?? '');
     if (hasKey) large(request, response, next);
     else next();
   });
@@ -38,7 +38,7 @@ export async function createApp(config: Config): Promise<NestExpressApplication>
     const document = SwaggerModule.createDocument(
       app,
       new DocumentBuilder()
-        .setTitle('Bitig API')
+        .setTitle('Postrota API')
         .setVersion('0.1.0')
         .addBearerAuth({ type: 'http', scheme: 'bearer' }, 'user')
         .addBearerAuth({ type: 'http', scheme: 'bearer' }, 'apiKey')

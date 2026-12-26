@@ -6,7 +6,7 @@ import {
   type QuotaPeriod,
   type QuotaSettings,
   type QuotaWindow,
-} from '@bitig/shared';
+} from '@postrota/shared';
 import type { Tx } from './client.js';
 import type { ProviderQuota } from './generated/client.js';
 

@@ -11,7 +11,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { AppError } from '@bitig/shared';
+import { AppError } from '@postrota/shared';
 import {
   CurrentActor,
   CurrentApiKey,

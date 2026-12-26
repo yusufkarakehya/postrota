@@ -15,8 +15,8 @@ import {
   SuppressionReason,
   suppressionScopeKey,
   type Database,
-} from '@bitig/database';
-import { AppError, notFound } from '@bitig/shared';
+} from '@postrota/database';
+import { AppError, notFound } from '@postrota/shared';
 import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,

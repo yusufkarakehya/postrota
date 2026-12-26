@@ -7,7 +7,7 @@ import { Providers } from '@/components/providers';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Bitig', template: '%s · Bitig' },
+  title: { default: 'Postrota', template: '%s · Postrota' },
   description: 'E-posta orkestrasyon paneli',
   robots: { index: false, follow: false },
 };

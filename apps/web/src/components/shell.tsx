@@ -1,6 +1,6 @@
 'use client';
 
-import type { PermissionKey } from '@bitig/shared';
+import type { PermissionKey } from '@postrota/shared';
 import {
   Activity,
   AtSign,

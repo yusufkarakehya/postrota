@@ -389,7 +389,7 @@ model ProviderCredential {
   @@map("provider_credentials")
 }
 
-/// Null limits mean "not limited by Bitig".
+/// Null limits mean "not limited by Postrota".
 model ProviderQuota {
   providerId        String   @id @db.Uuid
   organizationId    String   @db.Uuid
@@ -512,7 +512,7 @@ model Domain {
   id                String    @id @default(uuid(7)) @db.Uuid
   organizationId    String    @db.Uuid
   name              String
-  /// Published by the owner in a TXT record at _bitig.<name>.
+  /// Published by the owner in a TXT record at _postrota.<name>.
   verificationToken String
   verifiedAt        DateTime? @db.Timestamptz(3)
   dkimSelectors     String[]

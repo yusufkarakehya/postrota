@@ -1,4 +1,4 @@
-import { AppError } from '@bitig/shared';
+import { AppError } from '@postrota/shared';
 import type { Redis } from 'ioredis';
 
 const HIT = `
@@ -32,6 +32,6 @@ export class RateLimiter {
   }
 
   private key(name: string) {
-    return `bitig:rl:${name}`;
+    return `postrota:rl:${name}`;
   }
 }

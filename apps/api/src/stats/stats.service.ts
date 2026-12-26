@@ -6,14 +6,14 @@ import {
   type EmailPriority,
   type EmailStatus,
   type Tx,
-} from '@bitig/database';
+} from '@postrota/database';
 import {
   effectiveLimits,
   firstIdAt,
   quotaWindow,
   WORKER_TIMEOUT_MS,
   WORKERS_KEY,
-} from '@bitig/shared';
+} from '@postrota/shared';
 import type { Redis } from 'ioredis';
 import { DATABASE, REDIS } from '../infra/infra.module.js';
 import type { StatsQuery } from './stats.dto.js';
@@ -325,7 +325,7 @@ export class StatsService {
   }
 
   private async cached<T>(name: string, load: () => Promise<T>): Promise<T> {
-    const key = `bitig:cache:${name}`;
+    const key = `postrota:cache:${name}`;
     const hit = await this.redis.get(key).catch(() => null);
     if (hit) return JSON.parse(hit) as T;
     const value = await load();

@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { PROVIDER_TYPES, type SupportedProviderType } from '@bitig/email-providers';
-import { QUOTA_PERIODS, type QuotaPeriod } from '@bitig/shared';
+import { PROVIDER_TYPES, type SupportedProviderType } from '@postrota/email-providers';
+import { QUOTA_PERIODS, type QuotaPeriod } from '@postrota/shared';
 import {
   IsBoolean,
   IsEmail,
@@ -79,7 +79,7 @@ export class TestEmailDto {
   to!: string;
 }
 
-/** Replaces all limits. A missing or null limit is not limited by Bitig. */
+/** Replaces all limits. A missing or null limit is not limited by Postrota. */
 export class QuotaDto {
   @ApiPropertyOptional({ nullable: true, type: Number })
   @IsOptional()
@@ -169,7 +169,7 @@ export class CorrectUsageDto {
 
 export class WebhookSecretDto {
   @ApiPropertyOptional({
-    description: 'From the dashboard of the provider. Leave out when Bitig makes the secret.',
+    description: 'From the dashboard of the provider. Leave out when Postrota makes the secret.',
   })
   @Optional()
   @Trim()

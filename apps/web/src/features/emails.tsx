@@ -1,6 +1,6 @@
 'use client';
 
-import type { Email, EmailDetail, Project, Provider } from '@bitig/api/contract';
+import type { Email, EmailDetail, Project, Provider } from '@postrota/api/contract';
 import { ArrowDown, ArrowUp, Download, Mail, Paperclip, RotateCw, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -184,7 +184,7 @@ export function EmailsPage() {
       const url = URL.createObjectURL(await response.blob());
       const link = Object.assign(document.createElement('a'), {
         href: url,
-        download: `bitig-emails-${new Date().toISOString().slice(0, 10)}.csv`,
+        download: `postrota-emails-${new Date().toISOString().slice(0, 10)}.csv`,
       });
       link.click();
       URL.revokeObjectURL(url);
@@ -315,7 +315,7 @@ function Timeline({ email }: { email: EmailDetail }) {
       id: 'created',
       at: email.createdAt,
       tone: 'neutral' as Tone,
-      title: 'Bitig kabul etti',
+      title: 'Postrota kabul etti',
       text: '',
     },
     ...email.attempts.map((attempt) => ({

@@ -6,26 +6,26 @@ import {
   type EmailAttempt,
   type QuotaState,
   type Tx,
-} from '@bitig/database';
+} from '@postrota/database';
 import {
   ProviderError,
   providerDefinition,
   type EmailMessage,
   type EmailSendResult,
   type OpenProvider,
-} from '@bitig/email-providers';
+} from '@postrota/email-providers';
 import {
   attachmentContext,
   DISMISSED,
   openContent,
   type EmailContent,
   type Keyring,
-} from '@bitig/shared';
+} from '@postrota/shared';
 import type { Logger } from 'pino';
 import type { Config } from './config.js';
 import { recordEvent } from './events.js';
 import { admit, blockedUntil, recordProviderFailure, recordSuccess } from './health.js';
-import { failSpan, SpanKind, startSpan } from '@bitig/shared/tracing';
+import { failSpan, SpanKind, startSpan } from '@postrota/shared/tracing';
 import { attemptDuration, attemptsTotal } from './metrics.js';
 import type { QuotaService } from './quota.js';
 import { findRoute, findStop, rank, type RoutedProvider } from './routing.js';
@@ -112,9 +112,9 @@ export class EmailProcessor {
     const { attempt, provider, waitMs } = claim;
     if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
     const span = startSpan('send email', SpanKind.CLIENT, {
-      'bitig.email_id': emailId,
-      'bitig.attempt': attempt.number,
-      'bitig.provider_type': provider.type,
+      'postrota.email_id': emailId,
+      'postrota.attempt': attempt.number,
+      'postrota.provider_type': provider.type,
     });
     const startedAt = performance.now();
     const outcome = await this.send(claim);

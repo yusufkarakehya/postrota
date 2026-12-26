@@ -59,7 +59,7 @@ export const formatAddress = ({ email, name }: EmailAddress): string =>
   name ? `"${name.replace(/[\\"]/g, '\\$&')}" <${email}>` : email;
 
 /** The name under which our email id travels with an email, where a provider allows that. */
-export const EMAIL_ID_FIELD = 'bitig_email_id';
+export const EMAIL_ID_FIELD = 'postrota_email_id';
 
 export const recipientObjects = (emails: string[]) => emails.map((email) => ({ email }));
 

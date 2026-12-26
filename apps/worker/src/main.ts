@@ -1,15 +1,15 @@
 import { createServer } from 'node:http';
-import { createDatabase } from '@bitig/database';
-import { createProviderOpener } from '@bitig/email-providers';
-import { hashToken, Keyring, tokenMatchesHash } from '@bitig/shared';
-import { startTracing } from '@bitig/shared/tracing';
+import { createDatabase } from '@postrota/database';
+import { createProviderOpener } from '@postrota/email-providers';
+import { hashToken, Keyring, tokenMatchesHash } from '@postrota/shared';
+import { startTracing } from '@postrota/shared/tracing';
 import { pino } from 'pino';
 import { loadConfig } from './config.js';
 import { registry } from './metrics.js';
 import { startWorker } from './worker.js';
 
 const config = loadConfig();
-const stopTracing = startTracing('bitig-worker');
+const stopTracing = startTracing('postrota-worker');
 const logger = pino({ level: config.LOG_LEVEL });
 const db = createDatabase(config.DATABASE_URL);
 await db.assertRestrictedRole();

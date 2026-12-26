@@ -1,6 +1,6 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { Database } from '@bitig/database';
+import type { Database } from '@postrota/database';
 import { CurrentApiKey, RequireApiKey, type ApiKeyAuth } from '../access/access.js';
 import { DATABASE } from '../infra/infra.module.js';
 import { PublicStatsQuery } from '../stats/stats.dto.js';

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional, IntersectionType } from '@nestjs/swagger';
-import { EmailStatus, MessageCategory } from '@bitig/database';
+import { EmailStatus, MessageCategory } from '@postrota/database';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -29,7 +29,7 @@ const MAX_RECIPIENTS = 50;
 const PRIORITIES = ['high', 'normal', 'bulk'] as const;
 const NO_CONTROL_CHARACTERS = /^\P{Cc}*$/u;
 
-/** Headers that Bitig or the provider sets. Letting callers set them would allow spoofing. */
+/** Headers that Postrota or the provider sets. Letting callers set them would allow spoofing. */
 const RESERVED_HEADER =
   /^(from|to|cc|bcc|sender|subject|reply-to|date|message-id|return-path|received|mime-version|dkim-signature|authentication-results|content-.*|arc-.*|resent-.*)$/i;
 
@@ -137,7 +137,7 @@ class AttachmentDto {
 }
 
 export class SendEmailDto {
-  @ApiProperty({ example: 'Bitig <noreply@example.com>' })
+  @ApiProperty({ example: 'Postrota <noreply@example.com>' })
   @IsString()
   @MaxLength(400)
   from!: string;

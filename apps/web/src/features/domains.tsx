@@ -1,6 +1,6 @@
 'use client';
 
-import type { Domain, DomainCheck, Provider, Sender } from '@bitig/api/contract';
+import type { Domain, DomainCheck, Provider, Sender } from '@postrota/api/contract';
 import { AtSign, ChevronLeft, Globe, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';

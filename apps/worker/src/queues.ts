@@ -15,7 +15,7 @@ export interface QueuedEmail extends EmailJob {
   dueAt: number;
 }
 
-export const queueName = (priority: Priority) => `bitig-email-${priority}`;
+export const queueName = (priority: Priority) => `postrota-email-${priority}`;
 
 /** Covers database outages. Provider failures are scheduled through the outbox instead. */
 const JOB_OPTIONS: JobsOptions = {

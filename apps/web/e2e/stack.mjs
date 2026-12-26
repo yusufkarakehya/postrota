@@ -12,10 +12,12 @@ const requireFromApi = createRequire(path('../../api/package.json'));
 
 const host = process.env.TEST_DATABASE_HOST ?? 'localhost:55440';
 const ownerUrl =
-  process.env.E2E_DATABASE_OWNER_URL ?? `postgresql://bitig:bitig_owner_dev@${host}/bitig_e2e_test`;
+  process.env.E2E_DATABASE_OWNER_URL ??
+  `postgresql://postrota:postrota_owner_dev@${host}/postrota_e2e_test`;
 const databaseUrl =
-  process.env.E2E_DATABASE_URL ?? `postgresql://bitig_app:bitig_app_dev@${host}/bitig_e2e_test`;
-const redisUrl = process.env.E2E_REDIS_URL ?? 'redis://:bitig_redis_dev@localhost:56380/13';
+  process.env.E2E_DATABASE_URL ??
+  `postgresql://postrota_app:postrota_app_dev@${host}/postrota_e2e_test`;
+const redisUrl = process.env.E2E_REDIS_URL ?? 'redis://:postrota_redis_dev@localhost:56380/13';
 if (!new URL(ownerUrl).pathname.endsWith('_test')) {
   throw new Error('The browser tests wipe their database, so its name must end with _test');
 }

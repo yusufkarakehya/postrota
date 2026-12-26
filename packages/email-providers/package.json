@@ -1,7 +1,8 @@
 {
-  "name": "@bitig/email-providers",
+  "name": "@postrota/email-providers",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
     ".": {
@@ -19,7 +20,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@bitig/shared": "workspace:*",
+    "@postrota/shared": "workspace:*",
     "imapflow": "2.15.0",
     "nodemailer": "11.3.0",
     "postal-mime": "4.2.1",

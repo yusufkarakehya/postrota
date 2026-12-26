@@ -1,7 +1,7 @@
 import { Controller, Get, Header, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import { suppressionScopeKey, type Database } from '@bitig/database';
-import { Keyring, notFound } from '@bitig/shared';
+import { suppressionScopeKey, type Database } from '@postrota/database';
+import { Keyring, notFound } from '@postrota/shared';
 import { Public } from '../access/access.js';
 import { UNSUBSCRIBE_CONTEXT } from '../emails/emails.service.js';
 import { DATABASE } from '../infra/infra.module.js';

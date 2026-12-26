@@ -1,14 +1,14 @@
 # Production. Traefik'in "traefik" adlı harici ağda çalıştığını varsayar.
 # PostgreSQL ve Redis dışarıya port açmaz.
-name: bitig-prod
+name: postrota-prod
 
 services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: bitig
-      POSTGRES_DB: bitig
+      POSTGRES_USER: postrota
+      POSTGRES_DB: postrota
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?zorunlu}
       POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?zorunlu}
     volumes:
@@ -16,7 +16,7 @@ services:
       - ./infrastructure/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
     networks: [internal]
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U bitig -d bitig']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postrota -d postrota']
       interval: 10s
       timeout: 5s
       retries: 10
@@ -39,7 +39,7 @@ services:
   migrate:
     build: { context: ., target: migrate, secrets: [ca] }
     environment:
-      DATABASE_OWNER_URL: postgresql://bitig:${POSTGRES_PASSWORD}@postgres:5432/bitig
+      DATABASE_OWNER_URL: postgresql://postrota:${POSTGRES_PASSWORD}@postgres:5432/postrota
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
       SEED_ORGANIZATION_NAME: ${SEED_ORGANIZATION_NAME:-}
@@ -54,7 +54,7 @@ services:
       NODE_ENV: production
       PORT: 4100
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      DATABASE_URL: postgresql://bitig_app:${POSTGRES_APP_PASSWORD}@postgres:5432/bitig
+      DATABASE_URL: postgresql://postrota_app:${POSTGRES_APP_PASSWORD}@postgres:5432/postrota
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
       JWT_SECRET: ${JWT_SECRET:?zorunlu}
       ENCRYPTION_KEYS: ${ENCRYPTION_KEYS:?zorunlu}
@@ -75,17 +75,17 @@ services:
       internal:
       traefik:
       # Its own name, because other projects on the traefik network may have an "api" as well.
-      panel: { aliases: [bitig-api] }
+      panel: { aliases: [postrota-api] }
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik
-      - traefik.http.routers.bitig-api.rule=Host(`${API_HOST}`) || (Host(`${PANEL_HOST}`) && PathPrefix(`/manage/`))
-      - traefik.http.routers.bitig-api.entrypoints=websecure
-      - traefik.http.routers.bitig-api.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
-      - traefik.http.services.bitig-api.loadbalancer.server.port=4100
+      - traefik.http.routers.postrota-api.rule=Host(`${API_HOST}`) || (Host(`${PANEL_HOST}`) && PathPrefix(`/manage/`))
+      - traefik.http.routers.postrota-api.entrypoints=websecure
+      - traefik.http.routers.postrota-api.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.services.postrota-api.loadbalancer.server.port=4100
 
   worker:
     build: { context: ., target: worker, secrets: [ca] }
@@ -93,7 +93,7 @@ services:
     environment:
       NODE_ENV: production
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      DATABASE_URL: postgresql://bitig_app:${POSTGRES_APP_PASSWORD}@postgres:5432/bitig
+      DATABASE_URL: postgresql://postrota_app:${POSTGRES_APP_PASSWORD}@postgres:5432/postrota
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
       ENCRYPTION_KEYS: ${ENCRYPTION_KEYS}
       ALLOW_PRIVATE_NETWORK: ${ALLOW_PRIVATE_NETWORK:-false}
@@ -114,7 +114,7 @@ services:
     build: { context: ., target: web, secrets: [ca] }
     restart: unless-stopped
     environment:
-      API_INTERNAL_URL: http://bitig-api:4100
+      API_INTERNAL_URL: http://postrota-api:4100
     # Has no business with PostgreSQL and Redis.
     networks: [panel, traefik]
     depends_on:
@@ -122,10 +122,10 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik
-      - traefik.http.routers.bitig-web.rule=Host(`${PANEL_HOST}`)
-      - traefik.http.routers.bitig-web.entrypoints=websecure
-      - traefik.http.routers.bitig-web.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
-      - traefik.http.services.bitig-web.loadbalancer.server.port=3100
+      - traefik.http.routers.postrota-web.rule=Host(`${PANEL_HOST}`)
+      - traefik.http.routers.postrota-web.entrypoints=websecure
+      - traefik.http.routers.postrota-web.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.services.postrota-web.loadbalancer.server.port=3100
 
 networks:
   egress:

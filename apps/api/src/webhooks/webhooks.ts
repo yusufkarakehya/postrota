@@ -12,8 +12,14 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
-import { EmailEventType, type Database, type Tx } from '@bitig/database';
-import { AppError, generateWebhookSecret, Keyring, notFound, webhookContext } from '@bitig/shared';
+import { EmailEventType, type Database, type Tx } from '@postrota/database';
+import {
+  AppError,
+  generateWebhookSecret,
+  Keyring,
+  notFound,
+  webhookContext,
+} from '@postrota/shared';
 import {
   ArrayNotEmpty,
   ArrayUnique,
@@ -54,7 +60,7 @@ export class WebhooksQuery extends PageQuery {
 }
 
 export class UpdateWebhookDto {
-  @ApiPropertyOptional({ example: 'https://example.com/webhooks/bitig' })
+  @ApiPropertyOptional({ example: 'https://example.com/webhooks/postrota' })
   @Optional()
   @IsString()
   @MaxLength(2000)
@@ -79,7 +85,7 @@ export class CreateWebhookDto extends UpdateWebhookDto {
   @IsUUID()
   projectId!: string;
 
-  @ApiProperty({ example: 'https://example.com/webhooks/bitig' })
+  @ApiProperty({ example: 'https://example.com/webhooks/postrota' })
   @IsString()
   @MaxLength(2000)
   declare url: string;

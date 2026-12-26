@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import type { Database } from '@bitig/database';
-import type { OpenProvider } from '@bitig/email-providers';
-import { WORKER_TIMEOUT_MS, WORKERS_KEY, type Keyring } from '@bitig/shared';
+import type { Database } from '@postrota/database';
+import type { OpenProvider } from '@postrota/email-providers';
+import { WORKER_TIMEOUT_MS, WORKERS_KEY, type Keyring } from '@postrota/shared';
 import { Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import type { Logger } from 'pino';

@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { RoutingStrategy } from '@bitig/database';
-import { API_KEY_SCOPES, type ApiKeyScope } from '@bitig/shared';
+import { RoutingStrategy } from '@postrota/database';
+import { API_KEY_SCOPES, type ApiKeyScope } from '@postrota/shared';
 import {
   ArrayMaxSize,
   ArrayNotEmpty,

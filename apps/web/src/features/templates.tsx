@@ -7,7 +7,7 @@ import type {
   Template,
   TemplateDetail,
   TemplatePreview,
-} from '@bitig/api/contract';
+} from '@postrota/api/contract';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, Copy, FileCode2, Monitor, Plus, Smartphone, Trash2 } from 'lucide-react';
 import Link from 'next/link';

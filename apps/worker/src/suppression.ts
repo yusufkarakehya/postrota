@@ -1,4 +1,4 @@
-import { suppressionScopeKey, type SuppressionReason, type Tx } from '@bitig/database';
+import { suppressionScopeKey, type SuppressionReason, type Tx } from '@postrota/database';
 
 /** Organization-wide and for every category, so no other provider or project repeats the mistake. */
 export async function suppress(

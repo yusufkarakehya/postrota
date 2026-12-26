@@ -3,7 +3,7 @@ export type QuotaPeriod = (typeof QUOTA_PERIODS)[number];
 
 /** Redis counter of one window. */
 export const quotaKey = (providerId: string, period: QuotaPeriod, start: Date) =>
-  `bitig:quota:${providerId}:${period}:${start.getTime()}`;
+  `postrota:quota:${providerId}:${period}:${start.getTime()}`;
 
 export interface QuotaSettings {
   hourlyLimit: number | null;

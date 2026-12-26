@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import type { Database, Email, EmailStatus, Tx } from '@bitig/database';
-import type { ProviderEvent } from '@bitig/email-providers';
+import type { Database, Email, EmailStatus, Tx } from '@postrota/database';
+import type { ProviderEvent } from '@postrota/email-providers';
 import type { Logger } from 'pino';
 import { recordEvent } from './events.js';
 import { suppress } from './suppression.js';

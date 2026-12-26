@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 const client = (options = {}) =>
-  new EmailClient({ apiKey: 'btg_test', baseUrl, timeoutMs: 300, ...options });
+  new EmailClient({ apiKey: 'prt_test', baseUrl, timeoutMs: 300, ...options });
 const EMAIL = { from: 'a@example.com', to: 'b@example.net', subject: 'S', text: 'T' };
 const failure = (status: number, code: string, headers = {}) => ({
   status,
@@ -63,7 +63,7 @@ describe('send', () => {
     expect(seen[0]).toMatchObject({
       method: 'POST',
       url: '/v1/emails',
-      headers: { authorization: 'Bearer btg_test', 'idempotency-key': 'order-1' },
+      headers: { authorization: 'Bearer prt_test', 'idempotency-key': 'order-1' },
       body: {
         ...EMAIL,
         scheduledAt: scheduledAt.toISOString(),

@@ -1,6 +1,6 @@
 import { createParamDecorator, SetMetadata, type ExecutionContext } from '@nestjs/common';
-import type { ApiKey, Project, User } from '@bitig/database';
-import { AppError, type ApiKeyScope, type PermissionKey } from '@bitig/shared';
+import type { ApiKey, Project, User } from '@postrota/database';
+import { AppError, type ApiKeyScope, type PermissionKey } from '@postrota/shared';
 import type { Request } from 'express';
 import type { Actor } from '../infra/audit.service.js';
 
@@ -11,7 +11,7 @@ export type AccessRule =
   | { kind: 'user'; permission?: PermissionKey }
   | { kind: 'apiKey'; scope?: ApiKeyScope };
 
-export const ACCESS_RULE = 'bitig:access';
+export const ACCESS_RULE = 'postrota:access';
 
 /** Routes without any of these decorators require a signed-in user. */
 export const Unlimited = () => SetMetadata(ACCESS_RULE, { kind: 'unlimited' } satisfies AccessRule);

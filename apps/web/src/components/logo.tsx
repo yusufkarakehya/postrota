@@ -3,7 +3,7 @@ export const Logo = () => (
     <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
       <rect width="32" height="32" rx="8" className="fill-primary" />
       <path
-        d="M11 7v18M11 16l9-7M11 16l9 7"
+        d="M11 25V7h6a5.5 5.5 0 0 1 0 11h-6"
         className="stroke-primary-foreground"
         strokeWidth="3"
         strokeLinecap="round"
@@ -11,6 +11,6 @@ export const Logo = () => (
         fill="none"
       />
     </svg>
-    Bitig
+    Postrota
   </span>
 );

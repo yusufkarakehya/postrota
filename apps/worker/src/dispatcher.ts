@@ -1,4 +1,4 @@
-import type { Database } from '@bitig/database';
+import type { Database } from '@postrota/database';
 import { PRIORITIES, type EmailQueues, type Priority } from './queues.js';
 
 const BATCH = 200;

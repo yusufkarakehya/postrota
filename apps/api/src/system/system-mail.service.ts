@@ -1,14 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { Database, Project } from '@bitig/database';
-import { renderTemplate, systemTemplate } from '@bitig/email-templates';
-import { AppError, notFound } from '@bitig/shared';
+import type { Database, Project } from '@postrota/database';
+import { renderTemplate, systemTemplate } from '@postrota/email-templates';
+import { AppError, notFound } from '@postrota/shared';
 import { EmailsService } from '../emails/emails.service.js';
 import { AuditService, type Actor } from '../infra/audit.service.js';
 import { DATABASE } from '../infra/infra.module.js';
 import { SYSTEM_EMAIL_KEY as KEY, systemEmailSetting } from './system-email-setting.js';
 import type { SystemEmailDto } from './system.dto.js';
 
-/** Emails of Bitig itself. They are sent through one of its own projects, chosen by an admin. */
+/** Emails of Postrota itself. They are sent through one of its own projects, chosen by an admin. */
 @Injectable()
 export class SystemMailService {
   private readonly logger = new Logger(SystemMailService.name);
@@ -57,8 +57,8 @@ export class SystemMailService {
     return this.emails.accept(await this.project(current.projectId), {
       from: current.from,
       to: [to],
-      subject: 'Bitig',
-      text: 'Bitig sistem e-postaları çalışıyor. / Bitig system emails are working.',
+      subject: 'Postrota',
+      text: 'Postrota sistem e-postaları çalışıyor. / Postrota system emails are working.',
     });
   }
 
@@ -72,7 +72,7 @@ export class SystemMailService {
       const current = await this.read();
       if (!current) return false;
       const content = renderTemplate(systemTemplate(kind, current.locale), {
-        appName: 'Bitig',
+        appName: 'Postrota',
         expiresIn: current.locale === 'tr' ? '1 saat' : '1 hour',
         ...data,
       });

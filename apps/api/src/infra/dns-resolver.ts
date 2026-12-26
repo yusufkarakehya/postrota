@@ -1,6 +1,6 @@
 import { resolveCname, resolveMx, resolveTxt } from 'node:dns/promises';
 import { Injectable } from '@nestjs/common';
-import { AppError } from '@bitig/shared';
+import { AppError } from '@postrota/shared';
 
 @Injectable()
 export class DnsResolver {

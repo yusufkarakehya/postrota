@@ -1,5 +1,5 @@
 /**
- * Sends one real email through a running Bitig and follows it.
+ * Sends one real email through a running Postrota and follows it.
  * Copy server-test.example.json to server-test.json in the project root and fill it in first.
  * Safe to run again: it reuses the provider, domain, sender and project it created.
  */
@@ -9,7 +9,7 @@ import { readFile } from 'node:fs/promises';
 const file = process.argv[2] ?? 'server-test.json';
 const settings = JSON.parse(await readFile(file, 'utf8'));
 const base = settings.apiUrl.replace(/\/$/, '');
-const PROJECT = 'Bitig server test';
+const PROJECT = 'Postrota server test';
 
 async function call(method, path, { token, body, headers } = {}) {
   const response = await fetch(base + path, {
@@ -115,9 +115,9 @@ try {
     body: {
       from: senderEmail,
       to: settings.recipient,
-      subject: 'Bitig sunucu testi',
-      html: '<p>Merhaba, bu e-posta <b>Bitig</b> kuyruğundan geçerek gönderildi. Türkçe: ğüşıöç</p>',
-      text: 'Merhaba, bu e-posta Bitig kuyruğundan geçerek gönderildi. Türkçe: ğüşıöç',
+      subject: 'Postrota sunucu testi',
+      html: '<p>Merhaba, bu e-posta <b>Postrota</b> kuyruğundan geçerek gönderildi. Türkçe: ğüşıöç</p>',
+      text: 'Merhaba, bu e-posta Postrota kuyruğundan geçerek gönderildi. Türkçe: ğüşıöç',
     },
   };
   const first = await call('POST', '/v1/emails', options);

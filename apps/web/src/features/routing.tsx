@@ -1,6 +1,6 @@
 'use client';
 
-import type { Domain, Project, Provider, RoutingRule } from '@bitig/api/contract';
+import type { Domain, Project, Provider, RoutingRule } from '@postrota/api/contract';
 import { ArrowDown, ArrowUp, Plus, Split, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useFieldArray, useFormContext } from 'react-hook-form';

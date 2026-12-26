@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { Database, User } from '@bitig/database';
-import { AppError } from '@bitig/shared';
+import type { Database, User } from '@postrota/database';
+import { AppError } from '@postrota/shared';
 import type { CookieOptions, Request, Response } from 'express';
 import { CurrentActor, CurrentUser, Public, type UserAuth } from '../access/access.js';
 import { CONFIG, type Config } from '../config.js';
@@ -21,8 +21,8 @@ import { AuthService } from './auth.service.js';
 import type { CodeRequired } from './login-code.service.js';
 import { ACCESS_TOKEN_SECONDS, SessionService, type Session } from './session.service.js';
 
-const REFRESH_COOKIE = 'bitig_refresh';
-const DEVICE_COOKIE = 'bitig_device';
+const REFRESH_COOKIE = 'postrota_refresh';
+const DEVICE_COOKIE = 'postrota_device';
 
 const presentUser = ({ id, email, name, isSuperAdmin }: User) => ({
   id,

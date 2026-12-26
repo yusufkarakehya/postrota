@@ -8,5 +8,5 @@ export function firstIdAt(time: Date): string {
 }
 
 /** Redis sorted set with the last sign of life of every worker, in milliseconds. */
-export const WORKERS_KEY = 'bitig:workers';
+export const WORKERS_KEY = 'postrota:workers';
 export const WORKER_TIMEOUT_MS = 30_000;

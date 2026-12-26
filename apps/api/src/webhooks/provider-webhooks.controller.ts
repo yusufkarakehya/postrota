@@ -1,13 +1,13 @@
 import { Controller, HttpCode, Inject, Logger, Post, Req } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { Database, Prisma } from '@bitig/database';
+import type { Database, Prisma } from '@postrota/database';
 import {
   InvalidWebhookError,
   providerDefinition,
   webhookSecretContext,
   type ProviderEvent,
-} from '@bitig/email-providers';
-import { AppError, Keyring, notFound } from '@bitig/shared';
+} from '@postrota/email-providers';
+import { AppError, Keyring, notFound } from '@postrota/shared';
 import type { Request } from 'express';
 import { Unlimited } from '../access/access.js';
 import { UuidParam } from '../common/validation.js';
@@ -79,7 +79,7 @@ export class ProviderWebhooksController {
     } catch (error) {
       if (error instanceof InvalidWebhookError) {
         // Some senders show the password of basic authentication only after being asked for it.
-        request.res?.setHeader('WWW-Authenticate', 'Basic realm="Bitig"');
+        request.res?.setHeader('WWW-Authenticate', 'Basic realm="Postrota"');
         throw new AppError('unauthenticated', error.message);
       }
       // Never the body: it contains recipients.

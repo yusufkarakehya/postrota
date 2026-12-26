@@ -81,7 +81,7 @@ POST             /manage/v1/orgs/:orgId/projects/:projectId/api-keys/:keyId/rota
 GET /health/live     Süreç ayakta mı
 GET /health/ready    PostgreSQL ve Redis erişilebilir mi
 GET /metrics         Prometheus, METRICS_TOKEN ile
-GET|PUT|DELETE /manage/v1/system/email   Bitig'in kendi e-postaları hangi projeden gitsin
+GET|PUT|DELETE /manage/v1/system/email   Postrota'nın kendi e-postaları hangi projeden gitsin
 ```
 
 ### Sağlayıcı, domain ve gönderici
@@ -144,7 +144,7 @@ GET  /v1/project  /v1/domains  /v1/senders  /v1/usage  /v1/statistics
 
 ```json
 {
-  "from": "Bitig <noreply@example.com>",
+  "from": "Postrota <noreply@example.com>",
   "to": ["a@example.net"],
   "subject": "Merhaba",
   "html": "<p>Merhaba</p>",
@@ -165,9 +165,9 @@ GET  /v1/project  /v1/domains  /v1/senders  /v1/usage  /v1/statistics
 
 ## Webhook'lar
 
-**Bitig'den uygulamana:** `email.accepted`, `email.delivered`, `email.bounced` gibi olaylar POST edilir. İmza [Standard Webhooks](https://www.standardwebhooks.com) biçimindedir (`webhook-id`, `webhook-timestamp`, `webhook-signature`); SDK'daki `verifyWebhook` doğrular. 2xx dışındaki yanıtlar artan aralıklarla 10 kez denenir. Aynı olay birden fazla gelebilir.
+**Postrota'dan uygulamana:** `email.accepted`, `email.delivered`, `email.bounced` gibi olaylar POST edilir. İmza [Standard Webhooks](https://www.standardwebhooks.com) biçimindedir (`webhook-id`, `webhook-timestamp`, `webhook-signature`); SDK'daki `verifyWebhook` doğrular. 2xx dışındaki yanıtlar artan aralıklarla 10 kez denenir. Aynı olay birden fazla gelebilir.
 
-**Sağlayıcıdan Bitig'e:** `POST /webhooks/providers/:providerId`. Adresi ve gizli anahtarı panel gösterir.
+**Sağlayıcıdan Postrota'ya:** `POST /webhooks/providers/:providerId`. Adresi ve gizli anahtarı panel gösterir.
 
 ## Scope'lar
 

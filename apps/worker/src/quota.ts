@@ -1,5 +1,5 @@
-import type { QuotaState, Tx } from '@bitig/database';
-import { QUOTA_PERIODS, quotaKey } from '@bitig/shared';
+import type { QuotaState, Tx } from '@postrota/database';
+import { QUOTA_PERIODS, quotaKey } from '@postrota/shared';
 import type { Redis } from 'ioredis';
 
 /**
@@ -50,7 +50,7 @@ export class QuotaService {
       RESERVE,
       4,
       ...this.keys(providerId, windows),
-      `bitig:rate:${providerId}`,
+      `postrota:rate:${providerId}`,
       units,
       now.getTime(),
       ...QUOTA_PERIODS.flatMap((period) => [
@@ -94,7 +94,7 @@ export class QuotaService {
 
   /** Position in the rotation of a project, shared by all workers. */
   nextTurn(projectId: string): Promise<number> {
-    return this.redis.incr(`bitig:turn:${projectId}`);
+    return this.redis.incr(`postrota:turn:${projectId}`);
   }
 
   private keys(providerId: string, windows: QuotaState['windows']) {

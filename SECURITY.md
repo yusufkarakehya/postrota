@@ -13,7 +13,7 @@
 
 ## API key
 
-- Biçim: `btg_<açık kimlik>_<sır>`. Sır 256 bit rastgeledir, yalnızca SHA-256 hash'i saklanır ve bir kez gösterilir.
+- Biçim: `prt_<açık kimlik>_<sır>`. Sır 256 bit rastgeledir, yalnızca SHA-256 hash'i saklanır ve bir kez gösterilir.
 - Her key tek projeye bağlıdır, scope'larla sınırlıdır, süre verilebilir.
 - Yenilemede eski key isteğe bağlı bir süre daha çalışabilir.
 - Panel JWT'si gönderim API'sinde, API key yönetim API'sinde geçmez.
@@ -31,7 +31,7 @@
 
 Son owner silinemez veya düşürülemez.
 
-Bitig'in kendi e-postalarını (davet, şifre sıfırlama) gönderen kuruluşta proje, sağlayıcı ve alan adı ayarlarını yalnızca Super Admin değiştirir. Yoksa o kuruluşun yöneticisi sıfırlama bağlantılarını kendi sunucusuna yönlendirip herkesin hesabını alabilirdi. Birden fazla kuruluş varsa bu iş için ayrı bir kuruluş aç.
+Postrota'nın kendi e-postalarını (davet, şifre sıfırlama) gönderen kuruluşta proje, sağlayıcı ve alan adı ayarlarını yalnızca Super Admin değiştirir. Yoksa o kuruluşun yöneticisi sıfırlama bağlantılarını kendi sunucusuna yönlendirip herkesin hesabını alabilirdi. Birden fazla kuruluş varsa bu iş için ayrı bir kuruluş aç.
 
 ## Tenant ayrımı
 

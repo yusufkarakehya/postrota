@@ -1,5 +1,5 @@
 import { Param, ValidationPipe, type PipeTransform, type ValidationError } from '@nestjs/common';
-import { AppError, notFound } from '@bitig/shared';
+import { AppError, notFound } from '@postrota/shared';
 import { Transform } from 'class-transformer';
 import { isUUID, ValidateIf } from 'class-validator';
 

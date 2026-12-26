@@ -8,11 +8,11 @@ export COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
 dir="${BACKUP_DIR:-backups}"
 umask 077
 mkdir -p "$dir"
-file="$dir/bitig-$(date -u +%Y%m%dT%H%M%SZ).dump"
+file="$dir/postrota-$(date -u +%Y%m%dT%H%M%SZ).dump"
 trap 'rm -f "$file.partial"' EXIT
-docker compose exec -T postgres pg_dump -U bitig -d bitig -Fc >"$file.partial"
+docker compose exec -T postgres pg_dump -U postrota -d postrota -Fc >"$file.partial"
 # Okunamayan bir yedek yedek değildir.
 docker compose exec -T postgres pg_restore --list <"$file.partial" >/dev/null
 mv "$file.partial" "$file"
-find "$dir" -name 'bitig-*.dump' -mtime +"${KEEP_DAYS:-14}" -delete
+find "$dir" -name 'postrota-*.dump' -mtime +"${KEEP_DAYS:-14}" -delete
 echo "$file"

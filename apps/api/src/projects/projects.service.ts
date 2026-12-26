@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Database, Prisma, Tx } from '@bitig/database';
-import { AppError, notFound } from '@bitig/shared';
+import type { Database, Prisma, Tx } from '@postrota/database';
+import { AppError, notFound } from '@postrota/shared';
 import { pageArgs, toPage, type PageQuery } from '../common/pagination.js';
 import { AuditService, type Actor } from '../infra/audit.service.js';
 import { DATABASE } from '../infra/infra.module.js';

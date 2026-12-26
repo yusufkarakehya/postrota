@@ -1,7 +1,7 @@
 import { Controller, Get, Headers, Inject, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import { AppError, hashToken, notFound, tokenMatchesHash } from '@bitig/shared';
-import { parentFrom, SpanKind, startSpan, type Span } from '@bitig/shared/tracing';
+import { AppError, hashToken, notFound, tokenMatchesHash } from '@postrota/shared';
+import { parentFrom, SpanKind, startSpan, type Span } from '@postrota/shared/tracing';
 import type { NextFunction, Request, Response } from 'express';
 import { collectDefaultMetrics, Histogram, Registry } from 'prom-client';
 import { Public } from '../access/access.js';
@@ -11,7 +11,7 @@ export const registry = new Registry();
 collectDefaultMetrics({ register: registry });
 
 const duration = new Histogram({
-  name: 'bitig_http_request_duration_seconds',
+  name: 'postrota_http_request_duration_seconds',
   help: 'Duration of HTTP requests',
   labelNames: ['method', 'route', 'status'] as const,
   buckets: [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],

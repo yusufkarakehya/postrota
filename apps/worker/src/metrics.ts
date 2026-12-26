@@ -6,14 +6,14 @@ collectDefaultMetrics({ register: registry });
 const registers = [registry];
 
 export const attemptsTotal = new Counter({
-  name: 'bitig_email_attempts_total',
+  name: 'postrota_email_attempts_total',
   help: 'Finished sending attempts by provider type and outcome',
   labelNames: ['provider', 'outcome'] as const,
   registers,
 });
 
 export const attemptDuration = new Histogram({
-  name: 'bitig_email_attempt_duration_seconds',
+  name: 'postrota_email_attempt_duration_seconds',
   help: 'How long providers take to answer',
   labelNames: ['provider'] as const,
   buckets: [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30],
@@ -21,16 +21,16 @@ export const attemptDuration = new Histogram({
 });
 
 export const webhooksTotal = new Counter({
-  name: 'bitig_webhook_deliveries_total',
+  name: 'postrota_webhook_deliveries_total',
   help: 'Webhook delivery attempts by result',
   labelNames: ['result'] as const,
   registers,
 });
 
 export function observeQueues(queues: EmailQueues): void {
-  registry.removeSingleMetric('bitig_queue_jobs');
+  registry.removeSingleMetric('postrota_queue_jobs');
   new Gauge({
-    name: 'bitig_queue_jobs',
+    name: 'postrota_queue_jobs',
     help: 'Emails in Redis by queue and state',
     labelNames: ['queue', 'state'] as const,
     registers,

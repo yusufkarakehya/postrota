@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { openContent } from '@bitig/shared';
+import { openContent } from '@postrota/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { TEST_ENV } from './env.js';
 import { Harness, keyring, PASSWORD, type Response, type Body } from './harness.js';
@@ -124,7 +124,7 @@ describe('login codes', () => {
     const token = tokenOf(first);
     expect((await verify(token, wrong(code))).body.error.code).toBe('invalid_login_code');
     const { body, cookie } = await verify(token, code);
-    expect(cookie).toContain('bitig_refresh=');
+    expect(cookie).toContain('postrota_refresh=');
     expect((await h.call('get', `${AUTH}/me`, { token: body.accessToken })).status).toBe(200);
     expect((await verify(token, code)).body.error.code).toBe('login_code_expired');
     expect((await h.enterPassword(user.email, 'wrong password')).status).toBe(401);
@@ -160,7 +160,7 @@ describe('login codes', () => {
     await configure();
     const token = tokenOf(await h.enterPassword(user.email));
     const trusted = await verify(token, await codeFor(user.email), true);
-    expect(trusted.cookie).toMatch(/^bitig_device=.*HttpOnly.*SameSite=Strict/);
+    expect(trusted.cookie).toMatch(/^postrota_device=.*HttpOnly.*SameSite=Strict/);
     const login = ({ email }: { email: string }, password = PASSWORD) =>
       h.call('post', `${AUTH}/login`, { body: { email, password }, cookie: trusted.cookie! });
     expect((await login(user)).body.accessToken).toBeTruthy();

@@ -5,7 +5,7 @@ import {
   type QuotaState,
   type RoutingStrategy,
   type Tx,
-} from '@bitig/database';
+} from '@postrota/database';
 
 export const PROVIDER_INCLUDE = { credential: true, quota: true, health: true } as const;
 export type RoutedProvider = Prisma.ProviderGetPayload<{ include: typeof PROVIDER_INCLUDE }>;

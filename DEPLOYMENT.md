@@ -29,7 +29,7 @@ Migration ve ilk yönetici kendiliğinden kurulur. PostgreSQL ve Redis dışarı
 
 ## 4. Gerçek gönderimi dene
 
-[README'deki](README.md#sunucuda-gerçek-gönderim-testi) betiği çalıştır ya da panelden sağlayıcı ekleyip "Deneme e-postası gönder" de.
+[README'deki](README.tr.md#sunucuda-gerçek-gönderim-testi) betiği çalıştır ya da panelden sağlayıcı ekleyip "Deneme e-postası gönder" de.
 
 Şifre sıfırlama ve davet e-postaları için panelde **Ayarlar** sayfasından bir proje ve gönderici seç. Birden fazla kuruluş varsa bunun için ayrı bir kuruluş kullan; nedeni [SECURITY.md](SECURITY.md#yetki) içinde. Seçene kadar davet bağlantısını kişiye sen iletirsin.
 
@@ -45,7 +45,7 @@ Bu kod da şifreden sonra sorulur, şifrenin yerine geçmez.
 
 1. Panelde Oracle sağlayıcısının menüsünden **Teslim bildirimleri**'ni aç, sır oluştur ve çıkan adresi kopyala.
 2. Oracle konsolunda e-posta alan adının **Outbound Relayed** logunu aç.
-3. Bir Notifications konusu oluştur, 1. adımdaki adresi **HTTPS (Custom URL)** aboneliği olarak ekle. Bitig aboneliği kendiliğinden onaylar.
+3. Bir Notifications konusu oluştur, 1. adımdaki adresi **HTTPS (Custom URL)** aboneliği olarak ekle. Postrota aboneliği kendiliğinden onaylar.
 4. Connector Hub'da kaynağı bu log, hedefi bu konu olan bir bağlantı kur. İleti biçimi olarak ham (raw) biçimi seç.
 
 Oracle adresin geçerli bir sertifikayla HTTPS üzerinden açılmasını ister.
@@ -67,7 +67,7 @@ Generic SMTP sağlayıcısının ayarlarına bir **IMAP sunucusu** yaz. Ulaşmay
 `backups/` klasörüne tek dosya yazar, 14 günden eskileri siler (`KEEP_DAYS`, `BACKUP_DIR` ile değişir). Her gece için crontab satırı:
 
 ```
-0 3 * * * /srv/bitig/scripts/backup.sh >> /var/log/bitig-backup.log 2>&1
+0 3 * * * /srv/postrota/scripts/backup.sh >> /var/log/postrota-backup.log 2>&1
 ```
 
 Dosya kişisel veri içerir; şifreleyip başka bir makineye kopyala. Aynı diskteki yedek disk arızasında işe yaramaz.
@@ -75,10 +75,10 @@ Dosya kişisel veri içerir; şifreleyip başka bir makineye kopyala. Aynı disk
 Geri dönmek için:
 
 ```bash
-./scripts/restore.sh backups/bitig-20270101T030000Z.dump
+./scripts/restore.sh backups/postrota-20270101T030000Z.dump
 ```
 
-Yedek önce yeni bir veritabanına açılır; açılmazsa çalışan sisteme dokunulmaz. Eski veritabanı silinmez, `bitig_before_...` adıyla kalır.
+Yedek önce yeni bir veritabanına açılır; açılmazsa çalışan sisteme dokunulmaz. Eski veritabanı silinmez, `postrota_before_...` adıyla kalır.
 
 Yedekten sonra gönderilmiş e-postalar yedekte hâlâ "kuyrukta" görünebilir ve **yeniden gönderilebilir**. Yedeğin tarihi ne kadar yeniyse bu risk o kadar küçüktür.
 
@@ -103,4 +103,4 @@ Worker sayısı artırılabilir; kota ve hız sınırı worker'lar arasında ort
 docker compose -f docker-compose.prod.yml up -d --scale worker=3
 ```
 
-Yönetilen PostgreSQL kullanıyorsan migration'dan sonra `ALTER ROLE bitig_app LOGIN PASSWORD '...'` çalıştır.
+Yönetilen PostgreSQL kullanıyorsan migration'dan sonra `ALTER ROLE postrota_app LOGIN PASSWORD '...'` çalıştır.

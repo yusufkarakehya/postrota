@@ -1,6 +1,6 @@
-# Bitig Mimarisi
+# Postrota Mimarisi
 
-Bitig, birden fazla e-posta sağlayıcısını tek REST API arkasında birleştiren bir e-posta orkestrasyon platformudur. SMTP sunucusu değildir.
+Postrota, birden fazla e-posta sağlayıcısını tek REST API arkasında birleştiren bir e-posta orkestrasyon platformudur. SMTP sunucusu değildir.
 
 ## Bileşenler
 
@@ -24,7 +24,7 @@ Dashboard ───JWT──────▶      │                  │
 | `packages/email-templates` | Şablon motoru ve hazır şablonlar                              |
 | `packages/sdk`             | TypeScript SDK                                                |
 
-Panelin tipleri `@bitig/api/contract` üzerinden doğrudan API servislerinden türetilir; ayrı bir tip paketi yoktur.
+Panelin tipleri `@postrota/api/contract` üzerinden doğrudan API servislerinden türetilir; ayrı bir tip paketi yoktur.
 
 ## Kararlar
 
@@ -41,7 +41,7 @@ Panelin tipleri `@bitig/api/contract` üzerinden doğrudan API servislerinden t�
 İki katman vardır:
 
 1. **Uygulama:** `/orgs/:orgId` rotaları üyelik ve izin kontrolünden geçer. Üye olmayana 404 döner.
-2. **Veritabanı:** Uygulama, superuser olmayan `bitig_app` rolüyle bağlanır. Tenant tablolarında RLS zorunludur. `withTenant(orgId, fn)` transaction içinde `app.org_id` değerini ayarlar. Bağlam ayarlanmamışsa sorgu **sıfır satır** döner.
+2. **Veritabanı:** Uygulama, superuser olmayan `postrota_app` rolüyle bağlanır. Tenant tablolarında RLS zorunludur. `withTenant(orgId, fn)` transaction içinde `app.org_id` değerini ayarlar. Bağlam ayarlanmamışsa sorgu **sıfır satır** döner.
 
 Giriş, API key arama ve outbox gibi tenant'ı henüz bilinmeyen işler `withSystem(fn)` kullanır. Bu işaret unutulmuş `where` koşullarına karşı korur; uygulamanın bağlantısını tamamen ele geçirmiş bir saldırgana karşı korumaz.
 
@@ -105,7 +105,7 @@ Kural önceliği: istekteki `providerId` > domain ve proje > domain > proje > or
 
 Bekleme süresi üstel artar ve rastgele sapma içerir. Circuit breaker açılan sağlayıcıyı süre dolunca tek deneme ile yoklar.
 
-**Exactly-once garantisi yoktur.** Bitig belirsizlikte tekrar göndermek yerine durmayı seçer: çift e-posta riskini azaltır, karşılığında bazı e-postalar elle karar bekler.
+**Exactly-once garantisi yoktur.** Postrota belirsizlikte tekrar göndermek yerine durmayı seçer: çift e-posta riskini azaltır, karşılığında bazı e-postalar elle karar bekler.
 
 ## Webhook ve olaylar
 

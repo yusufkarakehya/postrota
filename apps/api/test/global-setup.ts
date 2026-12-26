@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { createDatabase } from '@bitig/database';
+import { createDatabase } from '@postrota/database';
 import { Redis } from 'ioredis';
 import { TEST_ENV } from './env.js';
 

@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { Database, Tx, User } from '@bitig/database';
-import { AppError, generateToken, hashToken } from '@bitig/shared';
+import type { Database, Tx, User } from '@postrota/database';
+import { AppError, generateToken, hashToken } from '@postrota/shared';
 import type { AccessTokenPayload } from '../access/access.guard.js';
 import { DATABASE } from '../infra/infra.module.js';
 

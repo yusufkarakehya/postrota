@@ -1,4 +1,4 @@
-import { createDatabase } from '@bitig/database';
+import { createDatabase } from '@postrota/database';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TEST_ENV } from './env.js';
 import { Harness } from './harness.js';

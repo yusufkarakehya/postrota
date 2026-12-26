@@ -5,9 +5,9 @@ import {
   type DynamicModule,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { createDatabase, type Database } from '@bitig/database';
-import { createProviderOpener } from '@bitig/email-providers';
-import { Keyring } from '@bitig/shared';
+import { createDatabase, type Database } from '@postrota/database';
+import { createProviderOpener } from '@postrota/email-providers';
+import { Keyring } from '@postrota/shared';
 import { Redis } from 'ioredis';
 import { CONFIG, type Config } from '../config.js';
 import { AuditService } from './audit.service.js';

@@ -85,7 +85,7 @@ describe('sending', () => {
     expect(calls[0]).toMatchObject({
       url: 'https://bulk.api.mailtrap.io/api/send',
       body: {
-        custom_variables: { bitig_email_id: '0190-id' },
+        custom_variables: { postrota_email_id: '0190-id' },
         reply_to: { email: 'r@example.com' },
       },
     });
@@ -149,7 +149,7 @@ describe('sending', () => {
     expect(await provider.send(message)).toMatchObject({ providerMessageId: 'sg-1' });
     expect(calls[0]!.body).toMatchObject({
       content: [{ type: 'text/plain' }, { type: 'text/html' }],
-      custom_args: { bitig_email_id: '0190-id' },
+      custom_args: { postrota_email_id: '0190-id' },
     });
     answer(403, { errors: [{ message: 'no', field: 'from' }] });
     await expect(provider.send(message)).rejects.toMatchObject({ category: 'invalid_sender' });
@@ -246,7 +246,7 @@ describe('webhook signatures', () => {
   it('check tokens in both authorization schemes', () => {
     verifyToken({ authorization: 'Bearer s3cret' }, 's3cret');
     const basic = (text: string) => `Basic ${Buffer.from(text).toString('base64')}`;
-    verifyToken({ authorization: basic('bitig:s3cret') }, 's3cret');
+    verifyToken({ authorization: basic('postrota:s3cret') }, 's3cret');
     for (const authorization of [undefined, 'Bearer ', basic('s3cret'), basic('a:b')]) {
       expect(() => verifyToken({ authorization }, 's3cret')).toThrow(InvalidWebhookError);
     }
@@ -257,7 +257,7 @@ describe('webhook signatures', () => {
     const ec = generateKeyPairSync('ec', { namedCurve: 'P-256' });
     const publicKey = ec.publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
     const events = JSON.stringify([
-      { event: 'bounce', type: 'bounce', email: 'b@x.net', timestamp: 1, bitig_email_id: 'id' },
+      { event: 'bounce', type: 'bounce', email: 'b@x.net', timestamp: 1, postrota_email_id: 'id' },
     ]);
     const at = (hoursAgo: number) => {
       const timestamp = String(Math.floor(Date.now() / 1000 - hoursAgo * 3600));
@@ -320,7 +320,11 @@ describe('events', () => {
   it('of ses name each recipient', () => {
     const event = {
       eventType: 'Bounce',
-      mail: { messageId: 'x', tags: { bitig_email_id: ['id'] }, timestamp: '2026-01-01T00:00:00Z' },
+      mail: {
+        messageId: 'x',
+        tags: { postrota_email_id: ['id'] },
+        timestamp: '2026-01-01T00:00:00Z',
+      },
       bounce: {
         bounceType: 'Permanent',
         timestamp: '2026-01-01T00:00:01Z',

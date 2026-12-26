@@ -5,9 +5,9 @@ import {
   type ArgumentsHost,
   type ExceptionFilter,
 } from '@nestjs/common';
-import { Prisma } from '@bitig/database';
-import { AppError, ERROR_STATUS, type ErrorCode, type ErrorResponse } from '@bitig/shared';
-import { failSpan, type Span } from '@bitig/shared/tracing';
+import { Prisma } from '@postrota/database';
+import { AppError, ERROR_STATUS, type ErrorCode, type ErrorResponse } from '@postrota/shared';
+import { failSpan, type Span } from '@postrota/shared/tracing';
 import type { Request, Response } from 'express';
 
 const CODE_BY_STATUS = new Map<number, ErrorCode>([

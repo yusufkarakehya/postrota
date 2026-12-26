@@ -13,7 +13,7 @@ describe('API keys', () => {
     const { key, hash } = generateApiKey();
     expect(tokenMatchesHash(generateApiKey().key, hash)).toBe(false);
     expect(tokenMatchesHash(key, 'zz')).toBe(false);
-    for (const bad of ['', 'btg_', `${key}x`, ` ${key}`, key.replace('btg', 'sk')]) {
+    for (const bad of ['', 'prt_', `${key}x`, ` ${key}`, key.replace('prt', 'sk')]) {
       expect(parseApiKeyPublicId(bad)).toBeNull();
     }
   });

@@ -11,8 +11,8 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
-import { RoutingStrategy, type Database, type Tx } from '@bitig/database';
-import { AppError, notFound } from '@bitig/shared';
+import { RoutingStrategy, type Database, type Tx } from '@postrota/database';
+import { AppError, notFound } from '@postrota/shared';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,

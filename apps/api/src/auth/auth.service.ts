@@ -1,6 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { hashPassword, verifyPassword, type Database, type Tx, type User } from '@bitig/database';
-import { AppError, generateToken, hashToken } from '@bitig/shared';
+import {
+  hashPassword,
+  verifyPassword,
+  type Database,
+  type Tx,
+  type User,
+} from '@postrota/database';
+import { AppError, generateToken, hashToken } from '@postrota/shared';
 import { CONFIG, type Config } from '../config.js';
 import { AuditService, type Actor } from '../infra/audit.service.js';
 import { DATABASE } from '../infra/infra.module.js';
@@ -27,7 +33,7 @@ const invalidCredentials = () =>
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   /** Verified for unknown emails so both cases take the same time. */
-  private readonly dummyHash = hashPassword('bitig-timing-equalizer');
+  private readonly dummyHash = hashPassword('postrota-timing-equalizer');
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,

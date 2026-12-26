@@ -1,4 +1,4 @@
-import type { EncryptedValue, Keyring } from '@bitig/shared';
+import type { EncryptedValue, Keyring } from '@postrota/shared';
 import { amazonSes } from './adapters/amazon-ses.js';
 import { brevo } from './adapters/brevo.js';
 import type { ProviderDefinition } from './adapters/define.js';

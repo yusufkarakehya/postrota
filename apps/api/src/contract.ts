@@ -2,7 +2,7 @@
  * What the dashboard gets from this API, derived from the services themselves. Types only: the
  * dashboard must never import code from here.
  */
-import type { Prisma } from '@bitig/database';
+import type { Prisma } from '@postrota/database';
 import type { AuthController } from './auth/auth.controller.js';
 import type { DomainsService } from './domains/domains.service.js';
 import type { ManageEmailsService } from './emails/manage-emails.service.js';

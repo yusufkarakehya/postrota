@@ -42,7 +42,7 @@ export const startSpan = (
   kind: SpanKind,
   attributes: Attributes,
   parent: Context = ROOT_CONTEXT,
-): Span => trace.getTracer('bitig').startSpan(name, { kind, attributes }, parent);
+): Span => trace.getTracer('postrota').startSpan(name, { kind, attributes }, parent);
 
 /** Continues the trace of the caller. See https://www.w3.org/TR/trace-context/#traceparent-header */
 export function parentFrom(traceparent: string | undefined): Context {

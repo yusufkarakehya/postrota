@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Redis } from 'ioredis';
-import { quotaKey, quotaWindow } from '@bitig/shared';
+import { quotaKey, quotaWindow } from '@postrota/shared';
 import { checkRecord, checkSpf, fullName, mergeSpf } from '../src/domains/dns-check.js';
 import { DnsResolver } from '../src/infra/dns-resolver.js';
 import { REDIS } from '../src/infra/infra.module.js';
@@ -135,7 +135,7 @@ describe('provider webhooks', () => {
     ]);
   });
 
-  it('get a secret from Bitig where the provider has none', async () => {
+  it('get a secret from Postrota where the provider has none', async () => {
     const { id } = await t.post('/providers', {
       name: 'B',
       type: 'brevo',
@@ -292,7 +292,7 @@ describe('statistics', () => {
 
   it('are readable for applications together with their senders', async () => {
     expect((await t.api('get', '/v1/senders')).body.data).toEqual([
-      { email: 'noreply@example.com', displayName: 'Bitig', canSend: true },
+      { email: 'noreply@example.com', displayName: 'Postrota', canSend: true },
     ]);
     expect((await t.api('get', '/v1/domains')).body.data).toMatchObject([{ name: 'example.com' }]);
   });

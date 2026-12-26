@@ -74,7 +74,7 @@ export const resend = defineProvider({
     const headers = {
       Authorization: `Bearer ${credentials.apiKey}`,
       'Content-Type': 'application/json',
-      'User-Agent': 'bitig',
+      'User-Agent': 'postrota',
     };
     return {
       async send(message) {

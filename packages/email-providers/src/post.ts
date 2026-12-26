@@ -39,7 +39,7 @@ export async function postPinned(
           Host: url.host,
           'Content-Type': 'application/json',
           'Content-Length': Buffer.byteLength(body),
-          'User-Agent': 'Bitig/1.0',
+          'User-Agent': 'Postrota/1.0',
           ...headers,
         },
         signal: AbortSignal.timeout(timeoutMs),

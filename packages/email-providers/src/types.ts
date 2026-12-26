@@ -94,7 +94,7 @@ export interface WebhookRequest {
 }
 
 export interface ProviderWebhook {
-  /** `generated`: Bitig makes the secret. `provided`: it comes from the provider's dashboard. */
+  /** `generated`: Postrota makes the secret. `provided`: it comes from the provider's dashboard. */
   secret: 'generated' | 'provided';
   /** Throws InvalidWebhookError unless the request proves that the provider sent it. */
   receive: (request: WebhookRequest, secret: string) => ProviderEvent[] | Promise<ProviderEvent[]>;

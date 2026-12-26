@@ -1,6 +1,6 @@
 'use client';
 
-import type { AuthOptions, LoginAnswer, Session } from '@bitig/api/contract';
+import type { AuthOptions, LoginAnswer, Session } from '@postrota/api/contract';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';

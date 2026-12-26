@@ -14,9 +14,9 @@ import type {
 } from './types.js';
 
 export interface EmailClientOptions {
-  /** Starts with `btg_`. Belongs on a server, never in a browser or a mobile app. */
+  /** Starts with `prt_`. Belongs on a server, never in a browser or a mobile app. */
   apiKey: string | undefined;
-  /** Address of the Bitig API, e.g. `https://mail-api.example.com`. */
+  /** Address of the Postrota API, e.g. `https://mail-api.example.com`. */
   baseUrl: string | undefined;
   /** For one attempt. Default 15 seconds. */
   timeoutMs?: number;
@@ -66,7 +66,7 @@ export class EmailClient {
     this.maxRetries = maxRetries;
   }
 
-  /** Resolves when Bitig has stored the email. Sending happens afterwards; see `get`. */
+  /** Resolves when Postrota has stored the email. Sending happens afterwards; see `get`. */
   send(email: SendEmailOptions, options: RequestOptions = {}): Promise<SentEmail> {
     return this.request({
       method: 'POST',
@@ -163,14 +163,14 @@ export class EmailClient {
       const reason = timeout.aborted
         ? `no answer within ${this.timeoutMs} ms`
         : 'connection failed';
-      throw new EmailConnectionError(`Bitig could not be reached: ${reason}`, { cause: error });
+      throw new EmailConnectionError(`Postrota could not be reached: ${reason}`, { cause: error });
     }
     const parsed = parse(text);
     if (response.ok && parsed !== null) return parsed as T;
     const { code, message, details, requestId } = (parsed?.error ?? {}) as Record<string, unknown>;
     const retryAfter = Number(response.headers.get('retry-after') ?? NaN);
     throw new EmailApiError(
-      typeof message === 'string' ? message : `Bitig answered with HTTP ${response.status}`,
+      typeof message === 'string' ? message : `Postrota answered with HTTP ${response.status}`,
       typeof code === 'string' ? code : 'unexpected_response',
       response.status,
       details,

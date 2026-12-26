@@ -1,6 +1,6 @@
 'use client';
 
-import type { Project, ProjectDetail, Provider, Sender } from '@bitig/api/contract';
+import type { Project, ProjectDetail, Provider, Sender } from '@postrota/api/contract';
 import { ChevronLeft, FolderKanban, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';

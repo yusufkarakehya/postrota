@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ROLE_KEYS, type RoleKey } from '@bitig/shared';
+import { ROLE_KEYS, type RoleKey } from '@postrota/shared';
 import { IsEmail, IsIn, IsString, Length, MaxLength } from 'class-validator';
 import { NormalizeEmail, Trim } from '../common/validation.js';
 

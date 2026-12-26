@@ -1,6 +1,6 @@
 'use client';
 
-import type { Domain, Project, Suppression } from '@bitig/api/contract';
+import type { Domain, Project, Suppression } from '@postrota/api/contract';
 import { Ban, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';

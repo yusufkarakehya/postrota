@@ -12,7 +12,7 @@ export const generateRescueCode = (): string => randomBytes(10).toString('hex');
 export const rescueCodeHash = (userId: string, code: string): string =>
   hashToken(`${userId}:${code}`);
 
-const API_KEY_PATTERN = /^btg_([0-9a-f]{16})_([0-9a-f]{64})$/;
+const API_KEY_PATTERN = /^prt_([0-9a-f]{16})_([0-9a-f]{64})$/;
 
 export interface GeneratedApiKey {
   key: string;
@@ -22,7 +22,7 @@ export interface GeneratedApiKey {
 
 export function generateApiKey(): GeneratedApiKey {
   const publicId = randomBytes(8).toString('hex');
-  const key = `btg_${publicId}_${randomBytes(32).toString('hex')}`;
+  const key = `prt_${publicId}_${randomBytes(32).toString('hex')}`;
   return { key, publicId, hash: hashToken(key) };
 }
 

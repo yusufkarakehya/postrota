@@ -1,6 +1,6 @@
 'use client';
 
-import type { Project, Provider, Stats } from '@bitig/api/contract';
+import type { Project, Provider, Stats } from '@postrota/api/contract';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { BarList, Meter, TimeChart } from '@/components/charts';

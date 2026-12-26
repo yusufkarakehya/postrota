@@ -8,13 +8,13 @@ import {
   type ProviderType,
   type RoutingStrategy,
   type Tx,
-} from '@bitig/database';
+} from '@postrota/database';
 import {
   ProviderError,
   type EmailMessage,
   type ErrorCategory,
   type ProviderEvent,
-} from '@bitig/email-providers';
+} from '@postrota/email-providers';
 import {
   attachmentContext,
   generateWebhookSecret,
@@ -22,7 +22,7 @@ import {
   sealContent,
   signWebhook,
   webhookContext,
-} from '@bitig/shared';
+} from '@postrota/shared';
 import { Redis } from 'ioredis';
 import { pino } from 'pino';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
@@ -180,7 +180,7 @@ async function settle(t: Tenant, id: string) {
 describe('one attempt', () => {
   it('sends the stored message and records the result', async () => {
     const t = await tenant();
-    const email = await createEmail(t, { fromName: 'Bitig' });
+    const email = await createEmail(t, { fromName: 'Postrota' });
     await run(t, email.id);
     const result = await read(t, email.id);
     expect(result).toMatchObject({ status: 'accepted', attemptCount: 1, nextActionAt: null });
@@ -190,7 +190,7 @@ describe('one attempt', () => {
     expect(result.events.map(({ type }) => type)).toEqual(['accepted']);
     expect(sent[0]!.message).toMatchObject({
       messageId: email.messageId,
-      from: { email: 'noreply@example.com', name: 'Bitig' },
+      from: { email: 'noreply@example.com', name: 'Postrota' },
       html: '<p>x</p>',
     });
   });
@@ -475,7 +475,7 @@ describe('the running worker', () => {
     await expect.poll(() => queues.ping().catch(() => null)).toBe('PONG');
     await requeueOverdue(db, queues);
     await requeueOverdue(db, queues);
-    const waiting = await redis.lrange('bull:bitig-email-normal:wait', 0, -1);
+    const waiting = await redis.lrange('bull:postrota-email-normal:wait', 0, -1);
     expect(waiting.filter((job) => job.startsWith(id))).toHaveLength(1);
     await queues.close();
   });
@@ -543,7 +543,7 @@ describe('quota', () => {
     const ids = await sendMany(t, 3);
     await run(t, ids[0]!);
     await run(t, ids[1]!);
-    await redis.del(...(await redis.keys(`bitig:quota:${t.providers[0]}:*`)));
+    await redis.del(...(await redis.keys(`postrota:quota:${t.providers[0]}:*`)));
     await run(t, ids[2]!);
     expect(sent).toHaveLength(2);
   });

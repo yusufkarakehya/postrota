@@ -1,6 +1,6 @@
 'use client';
 
-import type { NewWebhook, Project, Webhook, WebhookDelivery } from '@bitig/api/contract';
+import type { NewWebhook, Project, Webhook, WebhookDelivery } from '@postrota/api/contract';
 import { MoreHorizontal, Plus, Webhook as WebhookIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { z } from 'zod';
@@ -81,7 +81,7 @@ function WebhookForm({
           ]}
         />
       )}
-      <TextField name="url" label="Adres" placeholder="https://example.com/webhooks/bitig" />
+      <TextField name="url" label="Adres" placeholder="https://example.com/webhooks/postrota" />
       <ChecksField name="events" label="Olaylar" options={EVENTS} />
       <SwitchField name="enabled" label="Etkin" />
     </Form>
@@ -334,7 +334,7 @@ export function WebhooksPage() {
         secret={secret}
         onClose={() => setSecret(null)}
         title="İmza sırrı"
-        text="Bu sır bir daha gösterilmez. Uygulaman bildirimlerin Bitig'den geldiğini bununla doğrular."
+        text="Bu sır bir daha gösterilmez. Uygulaman bildirimlerin Postrota'dan geldiğini bununla doğrular."
       />
     </>
   );

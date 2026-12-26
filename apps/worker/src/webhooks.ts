@@ -1,6 +1,6 @@
-import type { Database } from '@bitig/database';
-import { postPinned } from '@bitig/email-providers';
-import { signWebhook, webhookContext, type Keyring } from '@bitig/shared';
+import type { Database } from '@postrota/database';
+import { postPinned } from '@postrota/email-providers';
+import { signWebhook, webhookContext, type Keyring } from '@postrota/shared';
 import type { Logger } from 'pino';
 import type { Config } from './config.js';
 import { webhooksTotal } from './metrics.js';

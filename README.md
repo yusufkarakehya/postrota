@@ -1,123 +1,86 @@
-# Bitig
+# Postrota
 
-Birden fazla e-posta sağlayıcısını tek API arkasında toplayan gönderim platformu. _Bitig_, Eski Türkçede yazı ve mektup demektir.
+[Türkçe](README.tr.md)
 
-Uygulamaların tek adrese e-posta bırakır. Bitig uygun sağlayıcıyı seçer, kotasını aşmaz, hata olursa diğerine geçer, sonucu izler ve panelde gösterir. SMTP sunucusu değildir; gönderimi sağlayıcılar yapar.
+A self-hosted platform that puts several email providers behind one API.
 
-> **Durum:** Bütün aşamaların kodu tamam ve testleri geçiyor. **Hiçbir gerçek sağlayıcıyla henüz e-posta gönderilmedi**; ilk deneme sunucuda yapılacak. Ayrıntı: [PROGRESS.md](PROGRESS.md)
+Your applications hand their emails to a single address. Postrota picks a suitable provider, stays within its quota, moves on to the next one when it fails, tracks what happened and shows it in a dashboard. It is not an SMTP server: the providers do the sending.
 
-## Başlangıç
+> **Status:** early. The code is complete and its tests pass, but **no email has been sent through a real provider yet**. The adapters follow the official documentation of each provider and are tested against simulated answers.
 
-Gerekenler: Node.js 22.12+, pnpm 10, Docker.
+## Features
 
-```powershell
-Copy-Item .env.example .env
-```
+- **Routing:** five strategies, rules, quotas, rate limits, circuit breaker, and no paid sending unless you allow it
+- **Reliability:** transactional outbox, priority queues, retries, idempotency keys, recovery after a crash
+- **Content:** versioned templates in several languages, attachments, scheduling, batches, unsubscribe links, suppression list
+- **Webhooks:** delivery events from the providers, signed events to your applications
+- **Security:** isolated organizations with PostgreSQL row-level security, roles, login codes by email, encrypted credentials and email content, audit log
+- **Operations:** Docker images, Traefik example, backups, Prometheus, OpenTelemetry
 
-```powershell
+The dashboard and the detailed documents are in Turkish for now.
+
+## Quick start
+
+You need Node.js 22.12+, pnpm 10 and Docker.
+
+```bash
+cp .env.example .env
 pnpm install
-```
-
-```powershell
 pnpm infra:up
-```
-
-```powershell
 pnpm db:setup
-```
-
-```powershell
 pnpm dev
 ```
 
-- Panel: http://localhost:3100
+The `infra` scripts call `docker-compose`. If you only have `docker compose`, run `docker compose up -d --wait postgres redis` instead of `pnpm infra:up`.
+
+- Dashboard: http://localhost:3100
 - API: http://localhost:4100
 - Swagger: http://localhost:4100/docs
-- İlk giriş: `.env` içindeki `SEED_ADMIN_EMAIL` ve `SEED_ADMIN_PASSWORD`
+- First login: `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `.env`
 
-Gerçek e-posta göndermeden denemek için panelde **Sahte** sağlayıcıyı ekle.
+To try it without sending real email, add the fake provider (**Sahte**) in the dashboard.
 
-Her şeyi Docker'da çalıştırmak için:
+## Sending from your application
 
-```powershell
-docker-compose up -d --build --wait api worker web
-```
-
-## Uygulamadan gönderim
-
-Panelde sırayla: sağlayıcı ekle → alan adını doğrula → gönderici ekle → proje oluştur ve ikisini projeye ata → API anahtarı al.
+In the dashboard: add a provider, verify your domain, add a sender, create a project and assign both to it, then create an API key.
 
 ```ts
-import { EmailClient } from '@bitig/sdk';
+import { EmailClient } from '@postrota/sdk';
 
-const bitig = new EmailClient({
-  apiKey: process.env.BITIG_API_KEY!,
+const postrota = new EmailClient({
+  apiKey: process.env.POSTROTA_API_KEY!,
   baseUrl: 'https://mail-api.example.com',
 });
-await bitig.send(
-  { from: 'noreply@example.com', to: 'ayse@example.net', subject: 'Merhaba', text: 'Merhaba' },
+await postrota.send(
+  { from: 'noreply@example.com', to: 'jane@example.net', subject: 'Hello', text: 'Hello' },
   { idempotencyKey: 'order-42-confirmation' },
 );
 ```
 
-API anahtarını tarayıcıya veya mobil uygulamaya **koyma**. NestJS, Next.js ve webhook örnekleri: [SDK](packages/sdk/README.md)
+**Never** put an API key into a browser or a mobile app. The [SDK](packages/sdk/README.md) is not on npm yet; build it from this repository.
 
-## Sağlayıcılar
+## Providers
 
-| Sağlayıcı                                                                           | Teslim bildirimi                                                             |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Amazon SES, Brevo, MailerSend, Mailjet, Mailtrap, Postal, Resend, SendGrid, SMTP2GO | Var                                                                          |
-| Oracle Cloud Email Delivery                                                         | Var, [Oracle tarafında kurulum](DEPLOYMENT.md#oracle-teslim-bildirimi) ister |
-| Generic SMTP                                                                        | Yalnızca geri dönenler, IMAP posta kutusundan                                |
+| Provider                                                                            | Delivery events                             |
+| ----------------------------------------------------------------------------------- | ------------------------------------------- |
+| Amazon SES, Brevo, MailerSend, Mailjet, Mailtrap, Postal, Resend, SendGrid, SMTP2GO | Yes                                         |
+| Oracle Cloud Email Delivery                                                         | Yes, after some setup in the Oracle console |
+| Generic SMTP                                                                        | Only bounces, read from a mailbox over IMAP |
 
-Bildirim ayarlanmamışsa son durum "sağlayıcı kabul etti" olur. Generic SMTP teslimi hiç bildirmez. Oracle'da e-postanın ekleriyle birlikte boyutu varsayılan olarak en fazla 2 MB'tır; Oracle'dan artırılması istenebilir. Kotalar kodda yazılı değildir; hesabının sınırlarını panelde sen girersin.
+Provider limits are not built in. You enter the limits of your own account. Postrota does not help to get around the terms of a provider, for example with several accounts.
 
-## Kontrol
+## Development
 
-```powershell
+```bash
 pnpm check
 ```
 
-Testler adı `_test` ile biten veritabanlarını **siler ve yeniden doldurur**; geliştirme verisine dokunmaz.
+This builds, type-checks, lints and tests everything. The tests **wipe** the databases whose names end with `_test`, and never contact a real provider.
 
-Panelin tarayıcı testleri `pnpm build` sonrasında ayrı çalışır. Yüklü Edge ile:
+## Documents (Turkish)
 
-```powershell
-$env:E2E_BROWSER_CHANNEL = 'msedge'; pnpm --filter "@bitig/web" test:e2e
-```
+[Architecture](ARCHITECTURE.md) · [Database](DATABASE_DESIGN.md) · [API](API_DESIGN.md) · [Security](SECURITY.md) · [Deployment](DEPLOYMENT.md) · [Progress](PROGRESS.md)
 
-Yüklü tarayıcı yoksa önce `pnpm --filter "@bitig/web" exec playwright install chromium` çalıştır ve değişkeni verme.
+## License
 
-## Production
-
-Kurulum, yedekleme, güncelleme ve izleme: [DEPLOYMENT.md](DEPLOYMENT.md)
-
-## Sunucuda gerçek gönderim testi
-
-`scripts/server-test.example.json` dosyasını kök klasöre `server-test.json` adıyla kopyala ve doldur (git'e girmez). Sonra:
-
-```bash
-docker run --rm -v "$PWD:/app:ro" -w /app node:22-bookworm-slim node scripts/server-test.mjs
-```
-
-Betik sağlayıcıyı, domaini ve projeyi kurar, kendi adresine **bir gerçek e-posta** gönderir ve sonucu yazar. İlk çalıştırmada eklenecek DNS kaydını söyleyip durur; kaydı ekleyip yeniden çalıştır. Domainin sağlayıcının kendi panelinde de doğrulanmış olması gerekir. İş bitince `server-test.json` dosyasını sil.
-
-Her sağlayıcının istediği alanlar panelde ve `GET /manage/v1/orgs/:orgId/providers/types` yanıtında yazar. Örnek:
-
-| `type`            | `config`                                                                                                                                         | `credentials`                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `resend`, `brevo` | `{}`                                                                                                                                             | `apiKey`                                                                |
-| `oracle`          | `region`, `compartmentId`                                                                                                                        | `tenancyId`, `userId`, `fingerprint`, `privateKey` (satır sonları `\n`) |
-| `generic_smtp`    | `host`, `port`, `security` (`tls`, `starttls`, `none`); geri dönenler için `bounceAddress`, `imapHost`, `imapPort`, `imapSecurity`, `imapFolder` | `username`, `password`; farklıysa `imapUsername`, `imapPassword`        |
-
-## Kurumsal ağ
-
-Ağ TLS trafiğini kendi sertifikasıyla açıyorsa kurulum `self-signed certificate` hatası verir. Kök sertifikayı PEM olarak `.certs/ca.pem` dosyasına koy, `.env` içinde `EXTRA_CA_FILE=./.certs/ca.pem` yaz ve kurulumdan önce:
-
-```powershell
-$env:NODE_EXTRA_CA_CERTS = "$PWD\.certs\ca.pem"
-```
-
-## Dokümanlar
-
-[Mimari](ARCHITECTURE.md) · [Veritabanı](DATABASE_DESIGN.md) · [API](API_DESIGN.md) · [Güvenlik](SECURITY.md) · [Kurulum](DEPLOYMENT.md) · [SDK](packages/sdk/README.md) · [Plan](DEVELOPMENT_PLAN.md) · [İlerleme](PROGRESS.md)
+[AGPL-3.0](LICENSE). If you change Postrota and offer it over a network, you must give its users your source code. The [SDK](packages/sdk/LICENSE) is under the MIT license, so you can use it in any application.

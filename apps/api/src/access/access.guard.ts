@@ -1,7 +1,7 @@
 import { Inject, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-import type { Database, User } from '@bitig/database';
+import type { Database, User } from '@postrota/database';
 import {
   AppError,
   notFound,
@@ -9,7 +9,7 @@ import {
   tokenMatchesHash,
   type ApiKeyScope,
   type PermissionKey,
-} from '@bitig/shared';
+} from '@postrota/shared';
 import { isUUID } from 'class-validator';
 import type { Request } from 'express';
 import { CONFIG, type Config } from '../config.js';

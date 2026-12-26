@@ -1,7 +1,7 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { Database } from '@bitig/database';
-import { AppError } from '@bitig/shared';
+import type { Database } from '@postrota/database';
+import { AppError } from '@postrota/shared';
 import type { Redis } from 'ioredis';
 import { Public, Unlimited } from '../access/access.js';
 import { DATABASE, REDIS } from '../infra/infra.module.js';

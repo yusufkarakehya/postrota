@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { LOCALES, type Locale } from '@bitig/email-templates';
+import { LOCALES, type Locale } from '@postrota/email-templates';
 import { IsEmail, IsIn, IsUUID } from 'class-validator';
 import { NormalizeEmail } from '../common/validation.js';
 

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { Database, EmailTemplate, Prisma, Tx } from '@bitig/database';
-import { LOCALES, STARTERS, TemplateError, templateVariables } from '@bitig/email-templates';
-import { AppError, notFound } from '@bitig/shared';
+import type { Database, EmailTemplate, Prisma, Tx } from '@postrota/database';
+import { LOCALES, STARTERS, TemplateError, templateVariables } from '@postrota/email-templates';
+import { AppError, notFound } from '@postrota/shared';
 import type { ApiKeyAuth } from '../access/access.js';
 import { pageArgs, toPage } from '../common/pagination.js';
 import { EmailsService, render } from '../emails/emails.service.js';

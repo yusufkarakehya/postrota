@@ -29,7 +29,7 @@ Organization ─┬─ OrganizationMember ── User ── RefreshToken, Login
 - Tenant verisi taşıyan **her** tabloda `organizationId` bulunur, alt tablolar dahil. RLS politikası join'e ihtiyaç duymaz.
 - Yeni tenant tablosunun migration'ı `SELECT enable_tenant_isolation('tablo');` çağırmalıdır. Unutulursa test kırılır.
 - Kimlikler UUIDv7, zamanlar `timestamptz` (UTC).
-- `bitig` rolü tabloların sahibidir ve yalnızca migration çalıştırır. `bitig_app` uygulamanın rolüdür; audit log'u değiştiremez ve silemez, rolleri yalnızca okur.
+- `postrota` rolü tabloların sahibidir ve yalnızca migration çalıştırır. `postrota_app` uygulamanın rolüdür; audit log'u değiştiremez ve silemez, rolleri yalnızca okur.
 - Foreign key'ler RLS'e takılmaz. Bu yüzden kullanıcıdan gelen her kimlik önce tenant bağlamında okunur, sonra ilişkilendirilir.
 
 ## Tekillik
@@ -64,8 +64,8 @@ Organization ─┬─ OrganizationMember ── User ── RefreshToken, Login
 Şema değişince SQL farkını üret, yeni bir klasöre koy ve gözden geçir:
 
 ```powershell
-$env:SHADOW_DATABASE_URL = 'postgresql://bitig:bitig_owner_dev@localhost:55440/bitig_shadow'
-pnpm --filter "@bitig/database" db:diff
+$env:SHADOW_DATABASE_URL = 'postgresql://postrota:postrota_owner_dev@localhost:55440/postrota_shadow'
+pnpm --filter "@postrota/database" db:diff
 ```
 
 Shadow veritabanı boş olmalıdır. Yeni kurulumda kendiliğinden açılır, eskisinde `createdb` ile bir kez açılır.

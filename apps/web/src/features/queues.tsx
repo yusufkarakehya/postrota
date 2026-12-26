@@ -1,6 +1,6 @@
 'use client';
 
-import type { Queues } from '@bitig/api/contract';
+import type { Queues } from '@postrota/api/contract';
 import Link from 'next/link';
 import { Card, CardHeader, ErrorState, Notice, PageHeader, Skeleton } from '@/components/ui/basic';
 import { formatDate, formatNumber } from '@/lib/format';

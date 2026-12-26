@@ -5,7 +5,7 @@ import type {
   Project,
   Provider,
   Suppression,
-} from '@bitig/api/contract';
+} from '@postrota/api/contract';
 
 export type Tone = 'good' | 'warning' | 'critical' | 'info' | 'neutral';
 interface Label {

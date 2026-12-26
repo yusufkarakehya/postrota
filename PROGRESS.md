@@ -21,7 +21,7 @@ Son güncelleme: 26.12.2026
 - **Webhook:** sağlayıcılardan teslim bildirimi, Generic SMTP için IMAP kutusundan geri dönenler, uygulamalara imzalı olaylar
 - **Güvenlik:** e-posta koduyla iki adımlı giriş, şifreli e-posta içeriği ve ekler, şifre isteyen Redis
 - **Panel:** 16 sayfa, açık ve koyu tema, telefon görünümü
-- **SDK:** `@bitig/sdk`
+- **SDK:** `@postrota/sdk`
 - **Production:** Docker imajları, Traefik örneği, yedekleme ve geri yükleme, Prometheus, OpenTelemetry
 
 ## Doğrulama

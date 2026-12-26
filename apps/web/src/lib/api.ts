@@ -1,5 +1,5 @@
-import type { ErrorCode, ErrorResponse } from '@bitig/shared';
-import type { Session } from '@bitig/api/contract';
+import type { ErrorCode, ErrorResponse } from '@postrota/shared';
+import type { Session } from '@postrota/api/contract';
 
 const MESSAGES: Partial<Record<ErrorCode, string>> = {
   unauthenticated: 'Oturumun sona erdi. Tekrar giriş yap.',
@@ -116,7 +116,7 @@ export function refreshSession(): Promise<Session> {
     }
   };
   refreshing ??= (
-    'locks' in navigator ? navigator.locks.request('bitig-refresh', refresh) : refresh()
+    'locks' in navigator ? navigator.locks.request('postrota-refresh', refresh) : refresh()
   ).finally(() => {
     refreshing = null;
   });
