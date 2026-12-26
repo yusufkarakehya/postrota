@@ -6,6 +6,12 @@ export const hashToken = (token: string): string =>
 
 export const generateToken = (): string => randomBytes(32).toString('base64url');
 
+/** Made on the server for someone who gets no email. Long enough to need no limit on guesses. */
+export const RESCUE_CODE = /^[0-9a-f]{20}$/;
+export const generateRescueCode = (): string => randomBytes(10).toString('hex');
+export const rescueCodeHash = (userId: string, code: string): string =>
+  hashToken(`${userId}:${code}`);
+
 const API_KEY_PATTERN = /^btg_([0-9a-f]{16})_([0-9a-f]{64})$/;
 
 export interface GeneratedApiKey {

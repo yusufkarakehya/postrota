@@ -48,6 +48,19 @@ const FIELD: Record<string, { label: string; help?: string }> = {
   host: { label: 'Sunucu' },
   port: { label: 'Port', help: 'TLS için genelde 465, STARTTLS için 587' },
   security: { label: 'Bağlantı güvenliği' },
+  bounceAddress: {
+    label: 'Geri dönüş adresi',
+    help: 'İsteğe bağlı. Ulaşmayan e-postalar bu adrese geri gelir. Boşsa gönderen adresine gelir.',
+  },
+  imapHost: {
+    label: 'IMAP sunucusu',
+    help: 'İsteğe bağlı. Geri dönen e-postalar bu posta kutusundan okunur. Kutuda hiçbir şey değişmez.',
+  },
+  imapPort: { label: 'IMAP portu' },
+  imapSecurity: { label: 'IMAP bağlantı güvenliği' },
+  imapFolder: { label: 'IMAP klasörü' },
+  imapUsername: { label: 'IMAP kullanıcı adı', help: 'SMTP ile aynıysa boş bırak' },
+  imapPassword: { label: 'IMAP şifresi', help: 'SMTP ile aynıysa boş bırak' },
   username: { label: 'Kullanıcı adı' },
   password: { label: 'Şifre' },
   region: { label: 'Bölge' },
@@ -67,7 +80,14 @@ const FIELD: Record<string, { label: string; help?: string }> = {
   },
   url: { label: 'Sunucu adresi', help: 'Örnek: https://postal.example.com' },
 };
-const PUBLIC_FIELDS = new Set(['username', 'tenancyId', 'userId', 'fingerprint', 'accessKeyId']);
+const PUBLIC_FIELDS = new Set([
+  'username',
+  'imapUsername',
+  'tenancyId',
+  'userId',
+  'fingerprint',
+  'accessKeyId',
+]);
 const OPTION: Record<string, string> = {
   tls: 'TLS',
   starttls: 'STARTTLS',
@@ -228,7 +248,11 @@ function AddProvider({ types, onDone }: { types: ProviderTypeInfo[]; onDone: () 
             <span className="block font-medium">{PROVIDER_TYPE[type.type]}</span>
             <span className="text-xs text-muted-foreground">
               {type.capabilities.api === 'smtp' ? 'SMTP' : 'HTTPS API'}
-              {type.webhookSecret ? ' · teslim bildirimi var' : ' · teslim bildirimi yok'}
+              {type.webhookSecret
+                ? ' · teslim bildirimi var'
+                : type.type === 'generic_smtp'
+                  ? ' · geri dönenler IMAP ile'
+                  : ' · teslim bildirimi yok'}
             </span>
           </button>
         </li>
@@ -402,6 +426,8 @@ function WebhookForm({ provider, onDone }: { provider: Provider; onDone: () => v
   const { data: options } = useAuthOptions();
   const [secret, setSecret] = useState<string | null>(null);
   const isGenerated = webhook.secret === 'generated';
+  const isOracle = provider.type === 'oracle';
+  const address = `${options?.apiUrl ?? ''}${webhook.path}`;
   const save = useOrgAction<NewProviderSecret, { secret: string }>({
     path: `/providers/${provider.id}/webhook-secret`,
     body: (values) => (isGenerated ? {} : values),
@@ -415,16 +441,29 @@ function WebhookForm({ provider, onDone }: { provider: Provider; onDone: () => v
   return (
     <div className="space-y-4">
       <p className="text-[13px] text-muted-foreground">
-        Teslim, geri dönüş ve şikâyet bilgileri bu adrese gelir. Adresi sağlayıcının paneline ekle.
+        Teslim, geri dönüş ve şikâyet bilgileri bu adrese gelir.{' '}
+        {isOracle
+          ? 'Oracle panelinde alan adının "Outbound Relayed" logunu aç ve Connector Hub ile bir Notifications konusuna aktar.'
+          : 'Adresi sağlayıcının paneline ekle.'}
       </p>
-      <CopyValue value={`${options?.apiUrl ?? ''}${webhook.path}`} />
+      {!isOracle && <CopyValue value={address} />}
       {secret ? (
         <>
           <Notice tone="warning">
-            Bu sır bir daha gösterilmez. Sağlayıcının panelinde <code>Authorization: Bearer</code>{' '}
-            değeri olarak ya da temel kimlik doğrulamanın şifresi olarak yaz.
+            {isOracle ? (
+              <>
+                Bu adres sırrı da içerir ve bir daha gösterilmez. Oracle Notifications konusunda{' '}
+                <code>HTTPS (Custom URL)</code> aboneliğinin adresi olarak yaz.
+              </>
+            ) : (
+              <>
+                Bu sır bir daha gösterilmez. Sağlayıcının panelinde{' '}
+                <code>Authorization: Bearer</code> değeri olarak ya da temel kimlik doğrulamanın
+                şifresi olarak yaz.
+              </>
+            )}
           </Notice>
-          <CopyValue value={secret} />
+          <CopyValue value={isOracle ? address.replace('://', `://bitig:${secret}@`) : secret} />
           <div className="flex justify-end">
             <Button variant="primary" onClick={onDone}>
               Kaydettim
@@ -489,6 +528,16 @@ function ProviderState({ provider }: { provider: Provider }) {
         <Badge>Henüz kullanılmadı</Badge>
       );
   }
+}
+
+/** How this provider tells what happened to an email. */
+function reportState({ type, webhook, mailbox }: Provider): string {
+  if (mailbox) {
+    if (mailbox.lastError) return 'Posta kutusu okunamadı';
+    return mailbox.checkedAt ? 'Yalnızca geri dönenler' : 'Henüz okunmadı';
+  }
+  if (webhook) return webhook.isConfigured ? 'Açık' : 'Ayarlanmadı';
+  return type === 'generic_smtp' ? 'Posta kutusu ayarlanmadı' : 'Desteklenmiyor';
 }
 
 function ProviderCard({
@@ -588,6 +637,11 @@ function ProviderCard({
       </div>
 
       <div className="my-4 flex-1 space-y-3">
+        {provider.mailbox?.lastError && (
+          <Notice tone="warning">
+            Geri dönen e-postalar okunamadı: {provider.mailbox.lastError}
+          </Notice>
+        )}
         {isPaused && (
           <Notice tone="critical">
             {health.lastErrorMessage ?? 'Art arda hata verdi.'}
@@ -634,11 +688,7 @@ function ProviderCard({
         <div>
           <dt className="text-muted-foreground">Teslim bildirimi</dt>
           <dd className="mt-0.5">
-            {provider.webhook
-              ? provider.webhook.isConfigured
-                ? 'Açık'
-                : 'Ayarlanmadı'
-              : 'Desteklenmiyor'}
+            <span title={provider.mailbox?.lastError ?? undefined}>{reportState(provider)}</span>
           </dd>
         </div>
         <div>

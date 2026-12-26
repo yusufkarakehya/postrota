@@ -1,24 +1,39 @@
 import { isIP } from 'node:net';
 import nodemailer from 'nodemailer';
 import { z } from 'zod';
+import { checkMailbox, readMailbox, type MailboxSettings } from '../mailbox.js';
+import { toMail } from '../mime.js';
 import { resolveHost } from '../network.js';
 import { ProviderError, type ErrorCategory } from '../types.js';
 import { defineProvider, type ProviderContext } from './define.js';
 
 const PUBLIC_PORTS = [25, 465, 587, 2465, 2525, 2587];
 
+const hostName = z
+  .string()
+  .max(253)
+  .regex(/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i);
+const portNumber = z.int().min(1).max(65535);
+
 const config = z.strictObject({
-  host: z
-    .string()
-    .max(253)
-    .regex(/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i),
-  port: z.int().min(1).max(65535),
+  host: hostName,
+  port: portNumber,
   /** tls: encrypted from the start (465). starttls: must upgrade (587). none: plain text. */
   security: z.enum(['tls', 'starttls', 'none']),
+  /** Envelope sender. Servers return undeliverable emails to it instead of the visible sender. */
+  bounceAddress: z.email().optional(),
+  /** The mailbox that receives returned emails. Without it nobody notices them. */
+  imapHost: hostName.optional(),
+  imapPort: portNumber.default(993),
+  imapSecurity: z.enum(['tls', 'starttls', 'none']).default('tls'),
+  imapFolder: z.string().min(1).max(200).default('INBOX'),
 });
 const credentials = z.strictObject({
   username: z.string().max(500).default(''),
   password: z.string().max(5000).default(''),
+  /** Empty when the mailbox has the same login as the SMTP server. */
+  imapUsername: z.string().max(500).default(''),
+  imapPassword: z.string().max(5000).default(''),
 });
 
 interface SmtpError extends Error {
@@ -54,11 +69,22 @@ export const genericSmtp = defineProvider({
   capabilities: { api: 'smtp', idempotent: false, attachments: true },
   config,
   credentials,
+  hasMailbox: ({ imapHost }) => imapHost !== undefined,
   create({
-    config: { host, port, security },
-    credentials: { username, password },
+    config: { host, port, security, bounceAddress, ...imap },
+    credentials: { username, password, imapUsername, imapPassword },
     options,
   }: ProviderContext<z.infer<typeof config>, z.infer<typeof credentials>>) {
+    const mailbox: MailboxSettings | null = imap.imapHost
+      ? {
+          host: imap.imapHost,
+          port: imap.imapPort,
+          security: imap.imapSecurity,
+          folder: imap.imapFolder,
+          username: imapUsername || username,
+          password: imapPassword || password,
+        }
+      : null;
     async function withTransport<T>(
       use: (transport: ReturnType<typeof nodemailer.createTransport>) => Promise<T>,
     ): Promise<T> {
@@ -125,24 +151,14 @@ export const genericSmtp = defineProvider({
       send: (message) =>
         withTransport(async (transport) => {
           const info = (await transport.sendMail({
-            messageId: `<${message.messageId}>`,
-            from: { address: message.from.email, name: message.from.name ?? '' },
-            to: message.to,
-            cc: message.cc,
+            ...toMail(message),
             bcc: message.bcc,
-            replyTo: message.replyTo,
-            subject: message.subject,
-            html: message.html,
-            text: message.text,
-            headers: message.headers,
-            attachments: message.attachments?.map(
-              ({ filename, contentType, contentId, content }) => ({
-                filename,
-                contentType,
-                content,
-                ...(contentId && { cid: contentId }),
-              }),
-            ),
+            ...(bounceAddress && {
+              envelope: {
+                from: bounceAddress,
+                to: [...message.to, ...message.cc, ...message.bcc],
+              },
+            }),
           })) as { messageId?: string; rejected?: (string | { address: string })[] };
           return {
             providerMessageId: info.messageId?.replace(/^<|>$/g, '') ?? null,
@@ -154,8 +170,10 @@ export const genericSmtp = defineProvider({
       verifyConnection: () =>
         withTransport(async (transport) => {
           await transport.verify();
+          if (mailbox) await checkMailbox(mailbox, options);
           return 'ok' as const;
         }),
+      ...(mailbox && { readBounces: (position) => readMailbox(mailbox, options, position) }),
     };
   },
 });

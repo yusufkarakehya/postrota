@@ -20,7 +20,7 @@ export interface HttpRequest {
   method: 'GET' | 'POST';
   url: string;
   headers: Record<string, string>;
-  body?: string;
+  body?: string | Uint8Array<ArrayBuffer>;
   timeoutMs: number;
   /** Set when a user chose the host, which then has to be public unless this is true. */
   allowPrivateNetwork?: boolean;

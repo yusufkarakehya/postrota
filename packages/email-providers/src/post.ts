@@ -6,7 +6,7 @@ import { resolveHost } from './network.js';
 const MAX_RESPONSE_BYTES = 256 * 1024;
 
 export interface PinnedRequest {
-  body: string;
+  body: string | Uint8Array<ArrayBuffer>;
   headers: Record<string, string>;
   timeoutMs: number;
   allowPrivateNetwork: boolean;

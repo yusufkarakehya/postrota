@@ -43,7 +43,10 @@ async function findEmail(tx: Tx, providerId: string, event: ProviderEvent): Prom
     where: {
       providerId,
       OR: [
-        ...(providerMessageId ? [{ providerMessageId }] : []),
+        // Our own Message-ID also finds an attempt that never got an answer.
+        ...(providerMessageId
+          ? [{ providerMessageId }, { email: { messageId: providerMessageId } }]
+          : []),
         ...(emailId ? [{ emailId }] : []),
       ],
     },

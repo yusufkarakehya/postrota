@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { hashPassword, verifyPassword, type Database, type User } from '@bitig/database';
+import { hashPassword, verifyPassword, type Database, type Tx, type User } from '@bitig/database';
 import { AppError, generateToken, hashToken } from '@bitig/shared';
 import { CONFIG, type Config } from '../config.js';
 import { AuditService, type Actor } from '../infra/audit.service.js';
@@ -9,10 +9,12 @@ import { SystemMailService } from '../system/system-mail.service.js';
 import type {
   AcceptInvitationDto,
   ChangePasswordDto,
+  LoginCodeDto,
   LoginDto,
   RegisterDto,
   ResetPasswordDto,
 } from './auth.dto.js';
+import { LoginCodeService, type CodeRequired, type Trust } from './login-code.service.js';
 import { SessionService, type Session } from './session.service.js';
 
 const WINDOW_SECONDS = 15 * 60;
@@ -31,19 +33,43 @@ export class AuthService {
     @Inject(DATABASE) private readonly db: Database,
     @Inject(CONFIG) private readonly config: Config,
     private readonly sessions: SessionService,
+    private readonly codes: LoginCodeService,
     private readonly mail: SystemMailService,
     private readonly limiter: RateLimiter,
     private readonly audit: AuditService,
   ) {}
 
-  async login({ email, password }: LoginDto, actor: Actor): Promise<Session> {
+  async login(
+    { email, password }: LoginDto,
+    actor: Actor,
+    deviceToken: string | null,
+  ): Promise<Session | CodeRequired> {
     const user = await this.checkPassword(email, password, actor);
+    return this.afterPassword(user, actor, deviceToken);
+  }
+
+  /** The second step: the code from the email. */
+  async verifyLogin(
+    { token, code, trustDevice }: LoginCodeDto,
+    actor: Actor,
+  ): Promise<{ session: Session; trust: Trust | null }> {
+    const user = await this.codes.check(token, code, actor);
     return this.db.withSystem(async (tx) => {
-      const session = await this.sessions.start(tx, user);
-      await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
-      await this.audit.record(tx, { ...actor, userId: user.id }, { action: 'auth.login' });
-      return session;
+      const session = await this.startSession(tx, user, actor);
+      return { session, trust: trustDevice ? await this.codes.trust(tx, user.id) : null };
     });
+  }
+
+  private async afterPassword(user: User, actor: Actor, deviceToken: string | null) {
+    if (await this.codes.isNeeded(user.id, deviceToken)) return this.codes.send(user);
+    return this.db.withSystem((tx) => this.startSession(tx, user, actor));
+  }
+
+  private async startSession(tx: Tx, user: User, actor: Actor): Promise<Session> {
+    const session = await this.sessions.start(tx, user);
+    await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+    await this.audit.record(tx, { ...actor, userId: user.id }, { action: 'auth.login' });
+    return session;
   }
 
   async register(dto: RegisterDto, actor: Actor): Promise<Session> {
@@ -140,7 +166,11 @@ export class AuthService {
     });
   }
 
-  async acceptInvitation(dto: AcceptInvitationDto, actor: Actor): Promise<Session> {
+  async acceptInvitation(
+    dto: AcceptInvitationDto,
+    actor: Actor,
+    deviceToken: string | null,
+  ): Promise<Session | CodeRequired> {
     await this.limiter.consume(`accept-invitation:${actor.ip}`, 20, WINDOW_SECONDS);
     const invalid = () => new AppError('not_found', 'Invitation is invalid or has expired');
     const pending = {
@@ -170,7 +200,7 @@ export class AuthService {
       newAccount = { email, name: dto.name, passwordHash: await hashPassword(dto.password) };
     }
 
-    return this.db.withTenant(invitation.organizationId, async (tx) => {
+    const session = await this.db.withTenant(invitation.organizationId, async (tx) => {
       const claimed = await tx.invitation.updateMany({
         where: { id: invitation.id, ...pending },
         data: { acceptedAt: new Date() },
@@ -189,8 +219,10 @@ export class AuthService {
         { ...actor, userId: member.id },
         { action: 'member.joined', organizationId: invitation.organizationId },
       );
-      return this.sessions.start(tx, member);
+      return existing ? null : this.sessions.start(tx, member);
     });
+    // An existing account needs its code here too, or invitations would be a way around it.
+    return session ?? this.afterPassword(existing!, actor, deviceToken);
   }
 
   private async checkPassword(email: string, password: string, actor: Actor): Promise<User> {

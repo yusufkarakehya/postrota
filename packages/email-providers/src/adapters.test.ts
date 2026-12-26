@@ -47,7 +47,9 @@ function mockFetch(status: number, body: object) {
       url: url as string,
       headers: init!.headers as Record<string, string>,
       raw: init!.body as string,
-      body: JSON.parse(init!.body as string) as Record<string, unknown>,
+      get body() {
+        return JSON.parse(init!.body as string) as Record<string, unknown>;
+      },
     };
   };
 }
@@ -182,6 +184,38 @@ describe('Oracle', () => {
     );
   });
 
+  it('sends attachments as a complete MIME message that hides BCC', async () => {
+    const sent = mockFetch(200, {
+      messageId: 'id-1@example.com',
+      suppressedRecipients: ['b@x.net'],
+    });
+    const file = { filename: 'ö.txt', contentType: 'text/plain', contentId: null };
+    const message = { ...MESSAGE, attachments: [{ ...file, content: Buffer.from('hello') }] };
+    const result = await open('oracle', config, credentials).send(message);
+    expect(result).toEqual({
+      providerMessageId: 'id-1@example.com',
+      rejectedRecipients: ['b@x.net'],
+    });
+
+    const { url, headers, raw } = sent();
+    const mime = Buffer.from(raw);
+    expect(url).toContain('/20220926/actions/submitRawEmail');
+    expect(headers).toMatchObject({
+      'content-type': 'message/rfc822',
+      'compartment-id': config.compartmentId,
+      sender: MESSAGE.from.email,
+      recipients: [...MESSAGE.to, ...MESSAGE.cc, ...MESSAGE.bcc].join(','),
+      'x-content-sha256': createHash('sha256').update(mime).digest('base64'),
+    });
+    const text = mime.toString();
+    expect(text).toContain(`Message-ID: <${MESSAGE.messageId}>`);
+    expect(text).toContain(Buffer.from('hello').toString('base64'));
+    for (const address of MESSAGE.bcc) expect(text).not.toContain(address);
+
+    const strange = open('oracle', config, credentials).send({ ...message, to: ['ö@x.net'] });
+    await expect(strange).rejects.toMatchObject({ category: 'invalid_recipient' });
+  });
+
   it('does not let the region change the host', () => {
     const region = 'eu-frankfurt-1.evil.com/';
     expect(() => open('oracle', { ...config, region }, credentials)).toThrow();
@@ -276,6 +310,20 @@ describe('Generic SMTP', () => {
     expect(received[0]).toContain('Message-ID: <id-1@example.com>');
     expect(received[0]).toContain('X-Test: 1');
     expect(received[0]).not.toContain('secret@example.net');
+  });
+
+  it('lets undeliverable emails return to another address', async () => {
+    const senders: string[] = [];
+    const { received, config } = await smtp({
+      onMailFrom: ({ address }, _session, callback) => {
+        senders.push(address);
+        callback();
+      },
+    });
+    const settings = { ...config, bounceAddress: 'bounce@example.com' };
+    await open('generic_smtp', settings, {}).send(MESSAGE);
+    expect(senders).toEqual(['bounce@example.com']);
+    expect(received[0]).toMatch(/^From: .*<noreply@example\.com>/m);
   });
 
   it('reports recipients that were refused individually', async () => {

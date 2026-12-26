@@ -20,6 +20,8 @@ export interface ProviderDefinition {
   credentials: z.ZodType;
   /** How the provider reports deliveries and bounces. Missing when it cannot. */
   webhook?: ProviderWebhook;
+  /** Whether these settings name a mailbox for returned emails. */
+  hasMailbox(config: unknown): boolean;
   open(config: unknown, credentials: unknown, options: ProviderOptions): EmailProvider;
 }
 
@@ -29,6 +31,7 @@ export function defineProvider<C extends z.ZodType, S extends z.ZodType>(definit
   config: C;
   credentials: S;
   webhook?: ProviderWebhook;
+  hasMailbox?(config: z.output<C>): boolean;
   create(context: ProviderContext<z.output<C>, z.output<S>>): EmailProvider;
 }): ProviderDefinition {
   return {
@@ -36,6 +39,7 @@ export function defineProvider<C extends z.ZodType, S extends z.ZodType>(definit
     config: definition.config,
     credentials: definition.credentials,
     ...(definition.webhook && { webhook: definition.webhook }),
+    hasMailbox: (config) => definition.hasMailbox?.(definition.config.parse(config)) ?? false,
     open: (config, credentials, options) =>
       definition.create({
         config: definition.config.parse(config),

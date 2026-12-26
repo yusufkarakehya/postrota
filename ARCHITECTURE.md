@@ -110,6 +110,7 @@ Bekleme süresi üstel artar ve rastgele sapma içerir. Circuit breaker açılan
 ## Webhook ve olaylar
 
 - Sağlayıcının bildirimi doğrulanıp outbox'a yazılır, worker uygular. Böylece istek hızlı biter ve bildirim kaybolmaz.
+- Generic SMTP bildirim göndermez. Worker, ayarlanmışsa posta kutusunu dakikada bir okur ve geri dönen e-postaları aynı olaylara çevirir. Çalışan worker'lardan yalnızca biri okur.
 - Olaylar `dedupeKey` ile tekildir; sırası bozuk gelen olay durumu geriye götürmez.
 - Kalıcı bounce, şikâyet ve abonelikten çıkma alıcıyı engel listesine ekler.
 - Uygulamalara giden webhook'lar olayla aynı transaction'da kaydedilir ve en az bir kez teslim edilir.

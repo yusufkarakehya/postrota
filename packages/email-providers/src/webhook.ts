@@ -48,6 +48,17 @@ export function verifyToken(headers: Headers, secret: string): void {
   if (!sameText(token, secret)) throw new InvalidWebhookError('Token does not match');
 }
 
+/**
+ * Refuses a recorded request that is sent again much later. `timestamp` is in seconds and has to be
+ * part of what is signed.
+ */
+export function verifyAge(timestamp: string, maxHours: number, now = Date.now()): void {
+  const ageSeconds = now / 1000 - Number(timestamp);
+  if (!timestamp || !(ageSeconds <= maxHours * 3600 && ageSeconds >= -TOLERANCE_SECONDS)) {
+    throw new InvalidWebhookError('Signature is too old');
+  }
+}
+
 /** Accepts PEM or the bare base64 that dashboards show. */
 export function parsePublicKey(text: string): KeyObject {
   try {

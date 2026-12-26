@@ -78,7 +78,7 @@ export class SessionService {
     });
   }
 
-  /** Ends every session. Bumping tokenVersion also kills access tokens still in use. */
+  /** Ends every session and forgets trusted devices. Bumping tokenVersion also kills access tokens still in use. */
   async replacePassword(tx: Tx, user: User, passwordHash: string): Promise<User> {
     const userId = user.id;
     const current = await this.lockUser(tx, userId);
@@ -90,6 +90,8 @@ export class SessionService {
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    await tx.loginCode.deleteMany({ where: { userId } });
+    await tx.trustedDevice.deleteMany({ where: { userId } });
     return tx.user.update({
       where: { id: userId },
       data: { passwordHash, tokenVersion: { increment: 1 } },

@@ -6,7 +6,7 @@ import { checkRecord, checkSpf, fullName, mergeSpf } from '../src/domains/dns-ch
 import { DnsResolver } from '../src/infra/dns-resolver.js';
 import { REDIS } from '../src/infra/infra.module.js';
 import { rates } from '../src/stats/stats.service.js';
-import { Harness, PASSWORD, type Body } from './harness.js';
+import { Harness, type Body } from './harness.js';
 
 let h: Harness;
 let t: Awaited<ReturnType<Harness['tenant']>>;
@@ -295,73 +295,6 @@ describe('statistics', () => {
       { email: 'noreply@example.com', displayName: 'Bitig', canSend: true },
     ]);
     expect((await t.api('get', '/v1/domains')).body.data).toMatchObject([{ name: 'example.com' }]);
-  });
-});
-
-describe('system emails', () => {
-  const lastEmail = () =>
-    h.db.withTenant(t.orgId, (tx) => tx.email.findFirst({ orderBy: { id: 'desc' } }));
-  const configure = async () => {
-    const { token } = await h.createUser({ superAdmin: true });
-    const body = { projectId: t.project.id, from: 'noreply@example.com', locale: 'en' };
-    const set = (value: object) =>
-      h.call('put', '/manage/v1/system/email', { token, body: { ...body, ...value } });
-    expect((await set({ from: 'x@evil.com' })).status).toBe(403);
-    expect((await set({})).status).toBe(200);
-  };
-
-  it('are configured by platform administrators only', async () => {
-    const response = await h.call('get', '/manage/v1/system/email', { token: t.token });
-    expect(response.status).toBe(403);
-  });
-
-  it('bring an invitation', async () => {
-    await configure();
-    const { body } = await t.manage.post('/invitations', { email: 'new@x.net', role: 'viewer' });
-    // Only the invited person gets the link.
-    expect(body).toMatchObject({ emailSent: true, token: null, url: null });
-    const email = await lastEmail();
-    expect(email).toMatchObject({ to: ['new@x.net'], priority: 'high' });
-    expect(email!.text).toMatch(/\/accept-invitation#[\w-]+/);
-  });
-
-  it('cannot be redirected by the organization that sends them', async () => {
-    await configure();
-    const admin = await h.createUser({ superAdmin: true });
-    const other = await h.tenant();
-    const changes = [
-      [`/projects/${t.project.id}/providers`, { ids: [t.provider.id] }],
-      [`/domains/${t.domain.id}/providers`, { ids: [t.provider.id] }],
-    ] as const;
-    for (const [url, body] of changes) {
-      expect((await t.manage.put(url, body)).status).toBe(403);
-      const allowed = await h.call('put', t.path + url, { token: admin.token, body });
-      expect(allowed.status).toBeLessThan(300);
-    }
-    const provider = { name: 'Mine', type: 'fake' };
-    expect((await t.manage.post('/providers', provider)).status).toBe(403);
-    expect((await t.manage.get('/providers')).status).toBe(200);
-    expect((await other.manage.post('/providers', provider)).status).toBe(201);
-  });
-
-  it('let a user choose a new password once', async () => {
-    await configure();
-    const user = await h.createUser({ orgId: t.orgId });
-    const forgot = (email: string) =>
-      h.call('post', '/manage/v1/auth/forgot-password', { body: { email } });
-    expect((await forgot('nobody@example.test')).status).toBe(204);
-    expect((await forgot(user.email)).status).toBe(204);
-    await expect.poll(async () => (await lastEmail())?.to).toEqual([user.email]);
-    const token = /#([\w-]+)/.exec((await lastEmail())!.text!)![1]!;
-    const reset = () =>
-      h.call('post', '/manage/v1/auth/reset-password', {
-        body: { token, password: 'a brand new password' },
-      });
-    expect((await reset()).status).toBe(204);
-    expect((await reset()).status).toBe(404);
-    expect((await h.login(user.email, PASSWORD)).status).toBe(401);
-    expect((await h.login(user.email, 'a brand new password')).status).toBe(200);
-    expect((await h.call('get', '/manage/v1/auth/me', { token: user.token })).status).toBe(401);
   });
 });
 

@@ -64,12 +64,13 @@ API anahtarını tarayıcıya veya mobil uygulamaya **koyma**. NestJS, Next.js v
 
 ## Sağlayıcılar
 
-| Sağlayıcı                                                                           | Teslim bildirimi |
-| ----------------------------------------------------------------------------------- | ---------------- |
-| Amazon SES, Brevo, MailerSend, Mailjet, Mailtrap, Postal, Resend, SendGrid, SMTP2GO | Var              |
-| Oracle Cloud Email Delivery, Generic SMTP                                           | Yok              |
+| Sağlayıcı                                                                           | Teslim bildirimi                                                             |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Amazon SES, Brevo, MailerSend, Mailjet, Mailtrap, Postal, Resend, SendGrid, SMTP2GO | Var                                                                          |
+| Oracle Cloud Email Delivery                                                         | Var, [Oracle tarafında kurulum](DEPLOYMENT.md#oracle-teslim-bildirimi) ister |
+| Generic SMTP                                                                        | Yalnızca geri dönenler, IMAP posta kutusundan                                |
 
-Teslim bildirimi olmayan sağlayıcıda son durum "sağlayıcı kabul etti" olur. Oracle adapter'ı ek dosya göndermez. Kotalar kodda yazılı değildir; hesabının sınırlarını panelde sen girersin.
+Bildirim ayarlanmamışsa son durum "sağlayıcı kabul etti" olur. Generic SMTP teslimi hiç bildirmez. Oracle'da e-postanın ekleriyle birlikte boyutu varsayılan olarak en fazla 2 MB'tır; Oracle'dan artırılması istenebilir. Kotalar kodda yazılı değildir; hesabının sınırlarını panelde sen girersin.
 
 ## Kontrol
 
@@ -103,11 +104,11 @@ Betik sağlayıcıyı, domaini ve projeyi kurar, kendi adresine **bir gerçek e-
 
 Her sağlayıcının istediği alanlar panelde ve `GET /manage/v1/orgs/:orgId/providers/types` yanıtında yazar. Örnek:
 
-| `type`            | `config`                                               | `credentials`                                                           |
-| ----------------- | ------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `resend`, `brevo` | `{}`                                                   | `apiKey`                                                                |
-| `oracle`          | `region`, `compartmentId`                              | `tenancyId`, `userId`, `fingerprint`, `privateKey` (satır sonları `\n`) |
-| `generic_smtp`    | `host`, `port`, `security` (`tls`, `starttls`, `none`) | `username`, `password`                                                  |
+| `type`            | `config`                                                                                                                                         | `credentials`                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `resend`, `brevo` | `{}`                                                                                                                                             | `apiKey`                                                                |
+| `oracle`          | `region`, `compartmentId`                                                                                                                        | `tenancyId`, `userId`, `fingerprint`, `privateKey` (satır sonları `\n`) |
+| `generic_smtp`    | `host`, `port`, `security` (`tls`, `starttls`, `none`); geri dönenler için `bounceAddress`, `imapHost`, `imapPort`, `imapSecurity`, `imapFolder` | `username`, `password`; farklıysa `imapUsername`, `imapPassword`        |
 
 ## Kurumsal ağ
 

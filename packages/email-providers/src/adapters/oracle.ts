@@ -1,7 +1,15 @@
 import { createHash, createPrivateKey, sign, type KeyObject } from 'node:crypto';
 import { z } from 'zod';
-import { requestJson, stringOrNull, type HttpFailure } from '../http.js';
-import type { ErrorCategory } from '../types.js';
+import { asList, asRecord, requestJson, stringOrNull, type HttpFailure } from '../http.js';
+import { toMime } from '../mime.js';
+import {
+  InvalidWebhookError,
+  ProviderError,
+  type EmailMessage,
+  type ErrorCategory,
+  type ProviderEvent,
+} from '../types.js';
+import { verifyToken } from '../webhook.js';
 import { defineProvider, recipientObjects as recipients, type ProviderContext } from './define.js';
 
 // Endpoint and body follow Oracle's own SDK, oci-emaildataplane (API version 20220926).
@@ -39,16 +47,17 @@ export function classifyOracle({ status, body }: HttpFailure): ErrorCategory | n
 /** OCI request signature: https://docs.oracle.com/en-us/iaas/Content/API/Concepts/signingrequests.htm */
 export function signOracleRequest(
   url: URL,
-  body: string,
+  body: string | Uint8Array,
   keyId: string,
   privateKey: KeyObject,
+  contentType = 'application/json',
   date = new Date(),
 ): Record<string, string> {
   const signed: [string, string][] = [
     ['x-date', date.toUTCString()],
     ['(request-target)', `post ${url.pathname}`],
     ['host', url.host],
-    ['content-type', 'application/json'],
+    ['content-type', contentType],
     ['content-length', String(Buffer.byteLength(body))],
     ['x-content-sha256', createHash('sha256').update(body).digest('base64')],
   ];
@@ -65,23 +74,127 @@ export function signOracleRequest(
   };
 }
 
-// The JSON operation has no attachments. Oracle takes those only as a complete MIME message.
+const EVENTS: Record<string, ProviderEvent['type']> = {
+  relay: 'delivered',
+  bounce: 'bounced',
+  complaint: 'complained',
+  open: 'opened',
+  click: 'clicked',
+};
+
+/**
+ * Entries of the "Outbound Relayed" log. Connector Hub sends them through a Notifications topic.
+ * https://docs.oracle.com/iaas/Content/Logging/Reference/details_for_emaildelivery.htm
+ */
+export function parseOracleLogs(input: unknown): ProviderEvent[] {
+  const entries = Array.isArray(input) ? input : [input];
+  return entries.flatMap((entry) => {
+    const outer = asRecord(entry);
+    const log = outer.logContent ? asRecord(outer.logContent) : outer;
+    const data = asRecord(log.data);
+    const type = EVENTS[String(data.action)];
+    if (!type) return [];
+    return {
+      type,
+      providerMessageId: stringOrNull(data.messageId)?.replace(/^<|>$/g, '') ?? null,
+      emailId: null,
+      eventId: stringOrNull(log.id),
+      recipient: stringOrNull(data.recipient),
+      occurredAt: String(log.time ?? outer.datetime),
+      permanent: data.errorType === 'hard',
+      reason: type === 'bounced' ? stringOrNull(data.smtpStatus) : null,
+    };
+  });
+}
+
+/** Oracle only starts to send after someone has opened this address. */
+async function confirmSubscription(address: string): Promise<void> {
+  const url = URL.canParse(address) ? new URL(address) : null;
+  const isOracle =
+    url?.protocol === 'https:' && url.port === '' && url.hostname.endsWith('.oraclecloud.com');
+  if (!isOracle) throw new InvalidWebhookError('Unexpected confirmation address');
+  const signal = AbortSignal.timeout(4000);
+  const response = await fetch(url, { redirect: 'error', signal });
+  if (!response.ok) throw new Error(`Oracle did not confirm the subscription: ${response.status}`);
+}
+
+function parseText(body: string): unknown {
+  try {
+    return JSON.parse(body);
+  } catch {
+    // A topic can carry any text, e.g. a test message from the Oracle console.
+    return null;
+  }
+}
+
 export const oracle = defineProvider({
-  capabilities: { api: 'https', idempotent: false, attachments: false },
+  capabilities: { api: 'https', idempotent: false, attachments: true },
   config,
   credentials,
+  webhook: {
+    secret: 'generated',
+    async receive({ headers, body }, secret) {
+      verifyToken(headers, secret);
+      const content = parseText(body);
+      if (headers['x-oci-ns-messagetype'] === 'SubscriptionConfirmation') {
+        const address =
+          headers['x-oci-ns-confirmationurl'] ?? String(asRecord(content).ConfirmationURL);
+        await confirmSubscription(address);
+        return [];
+      }
+      return parseOracleLogs(content);
+    },
+  },
   create({
     config: { region, compartmentId },
     credentials: { tenancyId, userId, fingerprint, privateKey },
     options,
   }: ProviderContext<z.infer<typeof config>, z.infer<typeof credentials>>) {
-    const url = new URL(
-      `https://cell0.submit.email.${region}.oci.oraclecloud.com/20220926/actions/submitEmail`,
-    );
     const key = createPrivateKey(privateKey);
     const keyId = `${tenancyId}/${userId}/${fingerprint}`;
+    const submit = async (
+      action: string,
+      body: string | Uint8Array<ArrayBuffer>,
+      contentType: string,
+      headers: Record<string, string> = {},
+    ) => {
+      const url = new URL(
+        `https://cell0.submit.email.${region}.oci.oraclecloud.com/20220926/actions/${action}`,
+      );
+      const { body: response } = await requestJson(
+        {
+          method: 'POST',
+          url: url.href,
+          headers: { ...headers, ...signOracleRequest(url, body, keyId, key, contentType) },
+          body,
+          timeoutMs: options.timeoutMs,
+        },
+        classifyOracle,
+      );
+      return {
+        providerMessageId: stringOrNull(response.messageId),
+        // A list of addresses from one operation, of objects from the other.
+        rejectedRecipients: asList(response.suppressedRecipients).map((item) =>
+          typeof item === 'string' ? item : String(asRecord(item).email),
+        ),
+      };
+    };
+    /** The JSON operation has no attachments. This one takes a complete MIME message. */
+    const submitRaw = async (message: EmailMessage) => {
+      const recipientList = [...message.to, ...message.cc, ...message.bcc];
+      if (recipientList.some((address) => /[^\x21-\x7e]|,/.test(address))) {
+        const text = 'Oracle takes attachments only for plain ASCII addresses';
+        throw new ProviderError('invalid_recipient', text, 'non_ascii_address');
+      }
+      return submit('submitRawEmail', await toMime(message), 'message/rfc822', {
+        'compartment-id': compartmentId,
+        sender: message.from.email,
+        recipients: recipientList.join(','),
+      });
+    };
     return {
       async send(message) {
+        if (message.attachments?.length) return submitRaw(message);
         const body = JSON.stringify({
           messageId: message.messageId,
           sender: { senderAddress: message.from, compartmentId },
@@ -96,23 +209,7 @@ export const oracle = defineProvider({
           ...(message.text !== undefined && { bodyText: message.text }),
           ...(Object.keys(message.headers).length > 0 && { headerFields: message.headers }),
         });
-        const { body: response } = await requestJson(
-          {
-            method: 'POST',
-            url: url.href,
-            headers: signOracleRequest(url, body, keyId, key),
-            body,
-            timeoutMs: options.timeoutMs,
-          },
-          classifyOracle,
-        );
-        const suppressed = Array.isArray(response.suppressedRecipients)
-          ? (response.suppressedRecipients as { email?: unknown }[])
-          : [];
-        return {
-          providerMessageId: stringOrNull(response.messageId),
-          rejectedRecipients: suppressed.map(({ email }) => String(email)),
-        };
+        return submit('submitEmail', body, 'application/json');
       },
       // The submission API has no read-only operation. A test email is the only real check.
       verifyConnection: () => Promise.resolve('unsupported'),

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createDatabase, hashPassword, type Database } from '@bitig/database';
-import { API_KEY_SCOPES, type RoleKey } from '@bitig/shared';
+import { API_KEY_SCOPES, Keyring, openContent, type RoleKey } from '@bitig/shared';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
@@ -9,6 +9,8 @@ import { TEST_ENV } from './env.js';
 
 export const PASSWORD = 'correct horse battery';
 const passwordHash = hashPassword(PASSWORD);
+const ENCRYPTION_KEYS = `1:${'0'.repeat(64)}`;
+export const keyring = new Keyring(ENCRYPTION_KEYS);
 
 export interface Response<T = Record<string, unknown>> {
   status: number;
@@ -43,7 +45,7 @@ export class Harness {
         DATABASE_URL: TEST_ENV.databaseUrl,
         REDIS_URL: TEST_ENV.redisUrl,
         JWT_SECRET: 'test-secret-test-secret-test-secret',
-        ENCRYPTION_KEYS: `1:${'0'.repeat(64)}`,
+        ENCRYPTION_KEYS,
         ALLOW_PRIVATE_NETWORK: 'true',
         ALLOW_PRIVATE_WEBHOOKS: 'true',
         TRUST_PROXY_HOPS: '1',
@@ -169,7 +171,29 @@ export class Harness {
     return { ...base, post, put, manage, send, api };
   }
 
-  login(email: string, password = PASSWORD, ip?: string) {
+  /** What was last sent to an address, by any organization. */
+  async lastEmailTo(email: string) {
+    const found = await this.db.withSystem((tx) =>
+      tx.email.findFirst({ where: { to: { has: email } }, orderBy: { id: 'desc' } }),
+    );
+    return found && { ...found, ...openContent(keyring, found) };
+  }
+
+  /**
+   * Enters the code from the email when one is asked for. The system email is a setting of the
+   * whole platform, so a test in another file can turn codes on at any time.
+   */
+  async login(email: string, password = PASSWORD, ip?: string) {
+    const first = await this.enterPassword(email, password, ip);
+    const { verification } = first.body as { verification?: { token: string } };
+    if (!verification) return first;
+    const code = /\b\d{6}\b/.exec((await this.lastEmailTo(email))!.text!)![0];
+    return this.call('post', '/manage/v1/auth/login/verify', {
+      body: { token: verification.token, code },
+    });
+  }
+
+  enterPassword(email: string, password = PASSWORD, ip?: string) {
     return this.call('post', '/manage/v1/auth/login', {
       body: { email, password },
       ...(ip && { ip }),

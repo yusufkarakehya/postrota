@@ -8,6 +8,7 @@ import type { Logger } from 'pino';
 import type { Config } from './config.js';
 import { dispatchOutbox } from './dispatcher.js';
 import { purgeExpired, recoverAbandoned, requeueOverdue } from './maintenance.js';
+import { readMailboxes } from './mailboxes.js';
 import { observeQueues } from './metrics.js';
 import { EmailProcessor } from './processor.js';
 import { processProviderEvents } from './provider-events.js';
@@ -19,6 +20,7 @@ const DISPATCH_MS = 250;
 const EVENTS_MS = 1000;
 const RECOVERY_MS = 15_000;
 const PURGE_MS = 15 * 60_000;
+const MAILBOX_MS = 60_000;
 
 export interface RunningWorker {
   isReady(): Promise<boolean>;
@@ -42,7 +44,14 @@ export function startWorker(
   // Blocking reads need their own connection without a retry limit.
   const connection = new Redis(config.REDIS_URL, { maxRetriesPerRequest: null });
   connection.on('error', (error) => logger.error({ err: error }, 'Redis connection failed'));
-  const processor = new EmailProcessor(db, open, new QuotaService(connection), config, logger);
+  const processor = new EmailProcessor(
+    db,
+    open,
+    new QuotaService(connection),
+    keyring,
+    config,
+    logger,
+  );
   const workers = PRIORITIES.map((priority) => {
     const worker = new Worker<EmailJob>(
       queueName(priority),
@@ -77,6 +86,10 @@ export function startWorker(
     loop('webhooks', EVENTS_MS, logger, async () => {
       while (await deliverWebhooks(db, keyring, config, logger));
     }),
+    loop('mailboxes', MAILBOX_MS, logger, () =>
+      // A little less than the interval, or every second round would come too early.
+      readMailboxes(db, open, (MAILBOX_MS / 1000) * 0.9, logger),
+    ),
     loop('recovery', RECOVERY_MS, logger, async () => {
       await recoverAbandoned(db, config, logger);
       await requeueOverdue(db, queues);

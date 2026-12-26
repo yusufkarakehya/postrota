@@ -19,7 +19,7 @@ export default async function setup() {
     stdio: 'pipe',
   });
   const owner = createDatabase(TEST_ENV.ownerUrl);
-  await owner.client.$executeRaw`TRUNCATE users, organizations CASCADE`;
+  await owner.client.$executeRaw`TRUNCATE users, organizations, system_settings CASCADE`;
   await owner.client.$disconnect();
 
   const redis = new Redis(TEST_ENV.redisUrl);

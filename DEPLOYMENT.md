@@ -8,7 +8,7 @@ Gerekenler: Docker ve Compose eklentisi, iki alan adı (panel ve API), 80 ve 443
 cp .env.production.example .env && chmod 600 .env
 ```
 
-Boş alanları doldur. `ENCRYPTION_KEYS` değerini sunucunun **dışında** da sakla: kaybolursa kayıtlı sağlayıcı şifreleri açılamaz.
+Boş alanları doldur. `ENCRYPTION_KEYS` değerini sunucunun **dışında** da sakla: kaybolursa kayıtlı sağlayıcı şifreleri açılamaz, bekleyen e-postalar da gönderilemez. `REDIS_PASSWORD` zorunludur; adresin içine yazıldığı için yalnızca harf ve rakam kullan.
 
 ## 2. Traefik
 
@@ -32,6 +32,27 @@ Migration ve ilk yönetici kendiliğinden kurulur. PostgreSQL ve Redis dışarı
 [README'deki](README.md#sunucuda-gerçek-gönderim-testi) betiği çalıştır ya da panelden sağlayıcı ekleyip "Deneme e-postası gönder" de.
 
 Şifre sıfırlama ve davet e-postaları için panelde **Ayarlar** sayfasından bir proje ve gönderici seç. Birden fazla kuruluş varsa bunun için ayrı bir kuruluş kullan; nedeni [SECURITY.md](SECURITY.md#yetki) içinde. Seçene kadar davet bağlantısını kişiye sen iletirsin.
+
+Bu ayar yapılınca girişte e-posta kodu da sorulmaya başlar. **Paneli internete açmadan önce yap.** E-posta çalışmadığı için giremiyorsan 15 dakika geçerli, tek kullanımlık kod üret:
+
+```bash
+docker compose -f docker-compose.prod.yml exec api node dist/login-code.js sen@example.com
+```
+
+Bu kod da şifreden sonra sorulur, şifrenin yerine geçmez.
+
+## Oracle teslim bildirimi
+
+1. Panelde Oracle sağlayıcısının menüsünden **Teslim bildirimleri**'ni aç, sır oluştur ve çıkan adresi kopyala.
+2. Oracle konsolunda e-posta alan adının **Outbound Relayed** logunu aç.
+3. Bir Notifications konusu oluştur, 1. adımdaki adresi **HTTPS (Custom URL)** aboneliği olarak ekle. Bitig aboneliği kendiliğinden onaylar.
+4. Connector Hub'da kaynağı bu log, hedefi bu konu olan bir bağlantı kur. İleti biçimi olarak ham (raw) biçimi seç.
+
+Oracle adresin geçerli bir sertifikayla HTTPS üzerinden açılmasını ister.
+
+## SMTP geri dönüşleri
+
+Generic SMTP sağlayıcısının ayarlarına bir **IMAP sunucusu** yaz. Ulaşmayan e-postalar **Geri dönüş adresi**'ne, boşsa gönderenin adresine döner; IMAP hesabı o adresin kutusu olmalıdır. Kutu dakikada bir okunur, içinde hiçbir şey değişmez. İlk okumadan önce gelmiş iletilere bakılmaz.
 
 ## Cloudflare
 

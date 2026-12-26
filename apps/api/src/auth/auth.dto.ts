@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsString, Length, MaxLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsString, Length, MaxLength } from 'class-validator';
 import { NormalizeEmail, Optional, Trim } from '../common/validation.js';
 
 export class LoginDto {
@@ -13,6 +13,23 @@ export class LoginDto {
   @IsString()
   @Length(1, 200)
   password!: string;
+}
+
+export class LoginCodeDto {
+  @ApiProperty({ description: 'From the answer to the login' })
+  @IsString()
+  @Length(1, 200)
+  token!: string;
+
+  @ApiProperty({ description: 'Six digits from the email, or a code made on the server' })
+  @IsString()
+  @Length(6, 40)
+  code!: string;
+
+  @ApiPropertyOptional({ description: 'Asks this browser for no code during the next 30 days' })
+  @Optional()
+  @IsBoolean()
+  trustDevice?: boolean;
 }
 
 export class RegisterDto {

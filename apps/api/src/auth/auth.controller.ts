@@ -12,14 +12,17 @@ import {
   AcceptInvitationDto,
   ChangePasswordDto,
   ForgotPasswordDto,
+  LoginCodeDto,
   LoginDto,
   RegisterDto,
   ResetPasswordDto,
 } from './auth.dto.js';
 import { AuthService } from './auth.service.js';
+import type { CodeRequired } from './login-code.service.js';
 import { ACCESS_TOKEN_SECONDS, SessionService, type Session } from './session.service.js';
 
 const REFRESH_COOKIE = 'bitig_refresh';
+const DEVICE_COOKIE = 'bitig_device';
 
 const presentUser = ({ id, email, name, isSuperAdmin }: User) => ({
   id,
@@ -70,9 +73,29 @@ export class AuthController {
   async login(
     @Body() dto: LoginDto,
     @CurrentActor() actor: Actor,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    return this.respond(response, await this.auth.login(dto, actor));
+    const device = this.readCookie(request, DEVICE_COOKIE);
+    return this.answer(response, await this.auth.login(dto, actor, device));
+  }
+
+  @Public()
+  @Post('login/verify')
+  @HttpCode(200)
+  async verifyLogin(
+    @Body() dto: LoginCodeDto,
+    @CurrentActor() actor: Actor,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const { session, trust } = await this.auth.verifyLogin(dto, actor);
+    if (trust) {
+      response.cookie(DEVICE_COOKIE, trust.token, {
+        ...this.cookieOptions(),
+        expires: trust.expiresAt,
+      });
+    }
+    return this.respond(response, session);
   }
 
   @Public()
@@ -91,16 +114,18 @@ export class AuthController {
   async acceptInvitation(
     @Body() dto: AcceptInvitationDto,
     @CurrentActor() actor: Actor,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    return this.respond(response, await this.auth.acceptInvitation(dto, actor));
+    const device = this.readCookie(request, DEVICE_COOKIE);
+    return this.answer(response, await this.auth.acceptInvitation(dto, actor, device));
   }
 
   @Public()
   @Post('refresh')
   @HttpCode(200)
   async refresh(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    const token = this.readCookie(request);
+    const token = this.readCookie(request, REFRESH_COOKIE);
     if (!token) throw new AppError('unauthenticated', 'Session has ended');
     return this.respond(response, await this.sessions.refresh(token));
   }
@@ -109,7 +134,7 @@ export class AuthController {
   @Post('logout')
   @HttpCode(204)
   async logout(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    const token = this.readCookie(request);
+    const token = this.readCookie(request, REFRESH_COOKIE);
     if (token) await this.sessions.end(token);
     response.clearCookie(REFRESH_COOKIE, this.cookieOptions());
   }
@@ -149,6 +174,12 @@ export class AuthController {
     return this.respond(response, await this.auth.changePassword(user, dto, actor));
   }
 
+  private answer(response: Response, result: Session | CodeRequired) {
+    if (!('verification' in result)) return this.respond(response, result);
+    response.setHeader('Cache-Control', 'no-store');
+    return result;
+  }
+
   private respond(response: Response, session: Session) {
     response.cookie(REFRESH_COOKIE, session.refreshToken, {
       ...this.cookieOptions(),
@@ -162,8 +193,8 @@ export class AuthController {
     };
   }
 
-  private readCookie(request: Request): string | null {
-    const value = (request.cookies as Record<string, unknown>)[REFRESH_COOKIE];
+  private readCookie(request: Request, name: string): string | null {
+    const value = (request.cookies as Record<string, unknown>)[name];
     return typeof value === 'string' && value.length <= 200 ? value : null;
   }
 

@@ -3,6 +3,8 @@ export const ERROR_STATUS = {
   unauthenticated: 401,
   invalid_credentials: 401,
   refresh_conflict: 401,
+  invalid_login_code: 401,
+  login_code_expired: 401,
   forbidden: 403,
   insufficient_scope: 403,
   registration_disabled: 403,

@@ -5,13 +5,13 @@ PostgreSQL 17. Şemanın kaynağı [schema.prisma](packages/database/prisma/sche
 ## İlişkiler
 
 ```
-Organization ─┬─ OrganizationMember ── User ── RefreshToken
+Organization ─┬─ OrganizationMember ── User ── RefreshToken, LoginCode, TrustedDevice
               │         └── Role ── RolePermission ── Permission
               ├─ Invitation
               ├─ Project ─┬─ ApiKey
               │           ├─ ProjectProvider ── Provider ─┬─ ProviderCredential
               │           ├─ ProjectSender ─── Sender     ├─ ProviderQuota / ProviderUsage
-              │           ├─ EmailTemplate ── Version     └─ ProviderHealth
+              │           ├─ EmailTemplate ── Version     └─ ProviderHealth / ProviderMailbox
               │           ├─ Webhook ── WebhookDelivery
               │           └─ Email ─┬─ EmailAttempt ── Provider
               │                     ├─ EmailEvent
@@ -39,7 +39,7 @@ Organization ─┬─ OrganizationMember ── User ── RefreshToken
 | `Email(projectId, idempotencyKey)`                  | Aynı isteğin iki kez kabul edilmesi         |
 | `Email(messageId)`                                  | Aynı Message-ID'nin iki e-postaya verilmesi |
 | `EmailAttempt(emailId, number)`                     | İki worker'ın aynı denemeyi başlatması      |
-| `EmailEvent(dedupeKey)`                             | Aynı webhook olayının iki kez işlenmesi     |
+| `EmailEvent(dedupeKey)`                             | Aynı bildirimin iki kez işlenmesi           |
 | `SuppressionEntry(organizationId, email, scopeKey)` | Yinelenen engel kaydı                       |
 
 `EmailAttempt(providerId, providerMessageId)` bilerek tekil değildir: idempotent sağlayıcı, tekrarlanan isteğe aynı kimliği döner.
@@ -47,6 +47,8 @@ Organization ─┬─ OrganizationMember ── User ── RefreshToken
 ## Gönderim alanları
 
 - `Email.nextActionAt`: bekleyen e-postanın zamanı, işlenen e-postanın kilit bitişi; iş bitince boştur.
+- `Email.contentCiphertext`: gövde ve header'ların şifreli hâli, `contentKeyVersion` ile. Message-ID'ye bağlıdır, başka satıra kopyalanınca açılmaz.
+- `ProviderMailbox`: IMAP kutusunda okunan son ileti. `uidValidity` değişirse kutunun sonundan başlanır.
 - `OutboxEvent` satırları kuyruğa aktarılınca silinir, tablo küçük kalır.
 
 ## Büyüyen tablolar

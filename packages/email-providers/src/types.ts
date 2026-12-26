@@ -1,3 +1,5 @@
+import type { MailboxPosition, MailboxResult } from './mailbox.js';
+
 export interface EmailAddress {
   email: string;
   name?: string;
@@ -59,6 +61,8 @@ export interface RemoteQuota {
   remaining: number;
 }
 
+export type { MailboxPosition, MailboxResult } from './mailbox.js';
+
 /** What happened to an email, in the same words for every provider. */
 export interface ProviderEvent {
   type:
@@ -104,6 +108,8 @@ export interface EmailProvider {
   verifyConnection(): Promise<'ok' | 'unsupported'>;
   /** What the provider itself says is left. Only where its API tells. */
   getQuota?(): Promise<RemoteQuota | null>;
+  /** Looks for returned emails that arrived in a mailbox since the last call. */
+  readBounces?(position: MailboxPosition | null): Promise<MailboxResult>;
   /** Null when the domain is not set up at the provider. */
   getDomain?(name: string): Promise<ProviderDomain | null>;
 }

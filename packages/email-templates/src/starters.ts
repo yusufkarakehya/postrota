@@ -306,11 +306,34 @@ const INVITATION: Record<Locale, Copy> = {
   },
 };
 
+/** The code is not in the subject: subjects are stored as plain text and shown in the panel. */
+const LOGIN_CODE: Record<Locale, Copy> = {
+  tr: {
+    name: 'Giriş kodu',
+    subject: 'Bitig giriş kodun',
+    title: 'Giriş kodun',
+    lines: ['Merhaba {{name}},', 'Bitig paneline girmek için bu kodu yaz:'],
+    code: '{{code}}',
+    note: 'Kod 10 dakika geçerli. Girişi sen yapmadıysan şifreni hemen değiştir ve kodu kimseyle paylaşma.',
+  },
+  en: {
+    name: 'Login code',
+    subject: 'Your Bitig login code',
+    title: 'Your login code',
+    lines: ['Hello {{name}},', 'Enter this code to log in to Bitig:'],
+    code: '{{code}}',
+    note: 'The code is valid for 10 minutes. If this was not you, change your password at once and share the code with nobody.',
+  },
+};
+
 /** What Bitig itself sends to the users of its dashboard. */
-export function systemTemplate(kind: 'invitation' | 'password-reset', locale: Locale) {
+export function systemTemplate(
+  kind: 'invitation' | 'password-reset' | 'login-code',
+  locale: Locale,
+) {
   if (kind === 'password-reset') {
     return STARTERS.find((starter) => starter.key === kind && starter.locale === locale)!;
   }
-  const copy = INVITATION[locale];
+  const copy = (kind === 'login-code' ? LOGIN_CODE : INVITATION)[locale];
   return { subject: copy.subject, html: toHtml(copy, locale), text: toText(copy, locale) };
 }

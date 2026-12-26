@@ -1,4 +1,10 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from 'node:crypto';
 
 export interface EncryptedValue {
   keyVersion: number;
@@ -27,10 +33,14 @@ export class Keyring {
   }
 
   encrypt(value: unknown, context: string): EncryptedValue {
+    return this.encryptBytes(Buffer.from(JSON.stringify(value)), context);
+  }
+
+  encryptBytes(value: Uint8Array, context: string): EncryptedValue {
     const iv = randomBytes(IV_BYTES);
     const cipher = createCipheriv('aes-256-gcm', this.keys.get(this.current)!, iv);
     cipher.setAAD(Buffer.from(context));
-    const data = Buffer.concat([cipher.update(JSON.stringify(value), 'utf8'), cipher.final()]);
+    const data = Buffer.concat([cipher.update(value), cipher.final()]);
     return {
       keyVersion: this.current,
       ciphertext: new Uint8Array(Buffer.concat([iv, cipher.getAuthTag(), data])),
@@ -54,7 +64,11 @@ export class Keyring {
     }
   }
 
-  decrypt({ keyVersion, ciphertext }: EncryptedValue, context: string): unknown {
+  decrypt(value: EncryptedValue, context: string): unknown {
+    return JSON.parse(this.decryptBytes(value, context).toString('utf8'));
+  }
+
+  decryptBytes({ keyVersion, ciphertext }: EncryptedValue, context: string): Buffer {
     const key = this.keys.get(keyVersion);
     if (!key) throw new Error(`Encryption key version ${keyVersion} is not configured`);
     const bytes = Buffer.from(ciphertext);
@@ -64,6 +78,22 @@ export class Keyring {
     decipher.setAAD(Buffer.from(context));
     decipher.setAuthTag(bytes.subarray(IV_BYTES, IV_BYTES + TAG_BYTES));
     const data = bytes.subarray(IV_BYTES + TAG_BYTES);
-    return JSON.parse(Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8'));
+    return Buffer.concat([decipher.update(data), decipher.final()]);
+  }
+
+  /** Recognizes the same text later without storing anything that can be guessed from. */
+  fingerprint(text: string, keyVersion = this.current): string {
+    const key = this.keys.get(keyVersion);
+    if (!key) throw new Error(`Encryption key version ${keyVersion} is not configured`);
+    const own = createHmac('sha256', key).update('fingerprint').digest();
+    return `${keyVersion}:${createHmac('sha256', own).update(text).digest('hex')}`;
+  }
+
+  hasFingerprint(text: string, fingerprint: string): boolean {
+    const version = Number(fingerprint.split(':')[0]);
+    if (!this.keys.has(version)) return false;
+    const actual = Buffer.from(this.fingerprint(text, version));
+    const expected = Buffer.from(fingerprint);
+    return actual.length === expected.length && timingSafeEqual(actual, expected);
   }
 }

@@ -259,19 +259,28 @@ describe('webhook signatures', () => {
     const events = JSON.stringify([
       { event: 'bounce', type: 'bounce', email: 'b@x.net', timestamp: 1, bitig_email_id: 'id' },
     ]);
-    const signature = sign('sha256', Buffer.from(`123${events}`), ec.privateKey);
-    const request = {
-      headers: {
-        'x-twilio-email-event-webhook-timestamp': '123',
-        'x-twilio-email-event-webhook-signature': signature.toString('base64'),
-      },
-      body: events,
+    const at = (hoursAgo: number) => {
+      const timestamp = String(Math.floor(Date.now() / 1000 - hoursAgo * 3600));
+      const signature = sign('sha256', Buffer.from(timestamp + events), ec.privateKey);
+      return {
+        headers: {
+          'x-twilio-email-event-webhook-timestamp': timestamp,
+          'x-twilio-email-event-webhook-signature': signature.toString('base64'),
+        },
+        body: events,
+      };
     };
+    const request = at(0);
     const { receive } = PROVIDERS.sendgrid.webhook!;
     expect(await receive(request, publicKey)).toMatchObject([
       { type: 'bounced', permanent: true, emailId: 'id' },
     ]);
     expect(() => receive({ ...request, body: '[]' }, publicKey)).toThrow(InvalidWebhookError);
+    // SendGrid repeats a request for a day. A recording sent again after that is refused.
+    expect(await receive(at(24), publicKey)).toHaveLength(1);
+    for (const hours of [26, -1]) {
+      expect(() => receive(at(hours), publicKey)).toThrow('too old');
+    }
 
     const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 });
     const hook = JSON.stringify({

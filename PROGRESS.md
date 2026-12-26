@@ -18,7 +18,8 @@ Son güncelleme: 26.12.2026
 - **Yönlendirme:** beş strateji, kurallar, atomik kota, hız sınırı, circuit breaker, ücretli gönderim engeli
 - **Sağlayıcılar:** Amazon SES, Brevo, MailerSend, Mailjet, Mailtrap, Oracle, Postal, Resend, SendGrid, SMTP2GO, Generic SMTP, geliştirme için sahte sağlayıcı
 - **İçerik:** sürümlü ve çok dilli şablonlar, ekler, zamanlama, toplu gönderim, abonelikten çıkma, engel listesi
-- **Webhook:** sağlayıcılardan teslim bildirimi, uygulamalara imzalı olaylar
+- **Webhook:** sağlayıcılardan teslim bildirimi, Generic SMTP için IMAP kutusundan geri dönenler, uygulamalara imzalı olaylar
+- **Güvenlik:** e-posta koduyla iki adımlı giriş, şifreli e-posta içeriği ve ekler, şifre isteyen Redis
 - **Panel:** 16 sayfa, açık ve koyu tema, telefon görünümü
 - **SDK:** `@bitig/sdk`
 - **Production:** Docker imajları, Traefik örneği, yedekleme ve geri yükleme, Prometheus, OpenTelemetry
@@ -27,8 +28,8 @@ Son güncelleme: 26.12.2026
 
 26 Aralık 2026'da denenenler:
 
-- 279 birim ve entegrasyon testi, gerçek PostgreSQL ve Redis ile
-- Panelin 11 tarayıcı testi, Edge ile
+- 299 birim ve entegrasyon testi, gerçek PostgreSQL ve Redis ile
+- Panelin 13 tarayıcı testi, Edge ile
 - Production kurulumu gerçek Traefik arkasında, yerelde HTTP ile: yönlendirme, güvenli cookie, sahte `X-Forwarded-For`, panelin veritabanına ulaşamaması
 - Bu kurulumdan yerel bir posta kutusuna SMTP ile tek e-posta, doğru Türkçe karakterlerle
 - Yedek alma, bozuk yedeğin reddi ve sağlam yedeğin geri yüklenmesi
@@ -41,11 +42,10 @@ Güvenlik için kod Codex ve Agy ile de incelendi; doğrulanan bulgular düzelti
 
 - **Hiçbir gerçek sağlayıcıyla gönderim yapılmadı ve gerçek bildirim alınmadı.** Adapter'lar resmi dokümana göre yazıldı, yanıtlar taklit edildi.
 - Gerçek alan adı, Let's Encrypt sertifikası ve gerçek bir sunucu denenmedi.
+- Oracle dokümanı bildirimin tek kayıt mı liste mi geldiğini ve imza doğrulamasını anlatmıyor. İkisi de kabul edilir, güvenlik adresteki gizli anahtara dayanır.
 - SMTP2GO'nun hata metinleri SMTP için belgelenmiş; API'nin aynı metinleri döndürdüğü gerçek hesapla görülmedi. Tanınmayan metin geçici hata sayılır.
 - Yük testi yapılmadı.
 
 ## Bilinen eksikler
 
-- İki adımlı doğrulama yok
-- İçerik ve ekler saklama süresi boyunca veritabanında şifresiz
 - SDK npm'de yayımlanmadı

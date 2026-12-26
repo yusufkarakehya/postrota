@@ -1,6 +1,6 @@
 'use client';
 
-import type { AuthOptions, Session } from '@bitig/api/contract';
+import type { AuthOptions, LoginAnswer, Session } from '@bitig/api/contract';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -8,7 +8,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button, Notice, Skeleton } from '@/components/ui/basic';
-import { Form, password, TextField, useForm } from '@/components/ui/form';
+import { Form, password, SwitchField, TextField, useForm } from '@/components/ui/form';
 import { call } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
@@ -33,8 +33,72 @@ export function safePath(next: string | null): string {
   return next && /^\/(?![/\\])\P{Cc}*$/u.test(next) ? next : '/';
 }
 
+type Verification = Extract<LoginAnswer, { verification: unknown }>['verification'];
+
+/** The second step of a login. */
+function CodeForm({
+  verification,
+  onDone,
+  onBack,
+}: {
+  verification: Verification;
+  onDone: () => void;
+  onBack: () => void;
+}) {
+  const { start } = useSession();
+  const { token, emailSent } = verification;
+  const form = useForm(
+    z.object({
+      code: z.string().trim().min(6, 'Kodu eksiksiz yaz').max(40),
+      trustDevice: z.boolean(),
+    }),
+    { code: '', trustDevice: false },
+  );
+  return (
+    <>
+      <Title
+        {...(emailSent && {
+          text: 'E-postana 6 haneli bir kod gönderdik. Gelmesi bir dakika sürebilir.',
+        })}
+      >
+        Giriş kodu
+      </Title>
+      {!emailSent && (
+        <div className="mb-4">
+          <Notice tone="critical">
+            Kod e-postası gönderilemedi. Platform yöneticin sunucuda senin için tek kullanımlık bir
+            kod üretebilir.
+          </Notice>
+        </div>
+      )}
+      <Form
+        form={form}
+        submit="Doğrula"
+        onSubmit={async (values) => {
+          const body = { ...values, token };
+          await start(await call<Session>('/auth/login/verify', { method: 'POST', body }));
+          onDone();
+        }}
+      >
+        <TextField name="code" label="Kod" autoComplete="one-time-code" autoFocus />
+        <SwitchField
+          name="trustDevice"
+          label="Bu cihaza 30 gün güven"
+          help="Yalnızca kendi cihazında aç. Şifreni değiştirince geçersiz olur."
+        />
+      </Form>
+      <div className="mt-5 border-t pt-3">
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          Yeni kod için baştan başla
+        </Button>
+      </div>
+    </>
+  );
+}
+
 export function LoginPage() {
   const { state, start } = useSession();
+  const [verification, setVerification] = useState<Verification | null>(null);
   const router = useRouter();
   const next = safePath(useSearchParams().get('next'));
   const options = useAuthOptions().data;
@@ -45,15 +109,26 @@ export function LoginPage() {
   useEffect(() => {
     if (state.status === 'signedIn') router.replace(next);
   }, [state.status, router, next]);
+  if (verification) {
+    return (
+      <CodeForm
+        verification={verification}
+        onDone={() => router.replace(next)}
+        onBack={() => setVerification(null)}
+      />
+    );
+  }
   return (
     <>
       <Title>Giriş yap</Title>
       <Form
         form={form}
         submit="Giriş yap"
-        onSubmit={async (body) =>
-          start(await call<Session>('/auth/login', { method: 'POST', body }))
-        }
+        onSubmit={async (body) => {
+          const answer = await call<LoginAnswer>('/auth/login', { method: 'POST', body });
+          if ('verification' in answer) setVerification(answer.verification);
+          else await start(answer);
+        }}
       >
         <TextField name="email" label="E-posta" type="email" autoComplete="username" autoFocus />
         <TextField name="password" label="Şifre" type="password" autoComplete="current-password" />
@@ -216,10 +291,20 @@ export function AcceptInvitationPage() {
   const { start } = useSession();
   const router = useRouter();
   const [isNew, setIsNew] = useState(true);
+  const [verification, setVerification] = useState<Verification | null>(null);
   const form = useForm(
     z.object({ name: z.string().trim().max(100), password: z.string().min(1).max(200) }),
     { name: '', password: '' },
   );
+  if (verification) {
+    return (
+      <CodeForm
+        verification={verification}
+        onDone={() => router.replace('/')}
+        onBack={() => router.replace('/login')}
+      />
+    );
+  }
   if (token === undefined) return <Skeleton className="h-56" />;
   if (!token) return <BrokenLink />;
   return (
@@ -242,7 +327,12 @@ export function AcceptInvitationPage() {
             return form.setError('password', { message: 'En az 12 karakter olmalı' });
           }
           const body = { token, password: secret, ...(isNew && { name }) };
-          await start(await call<Session>('/auth/accept-invitation', { method: 'POST', body }));
+          const answer = await call<LoginAnswer>('/auth/accept-invitation', {
+            method: 'POST',
+            body,
+          });
+          if ('verification' in answer) return setVerification(answer.verification);
+          await start(answer);
           router.replace('/');
         }}
       >

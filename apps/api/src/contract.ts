@@ -34,7 +34,8 @@ type Item<T extends Method> = Result<T> extends { data: (infer Row)[] } ? Row : 
 
 export type Me = Result<AuthController['me']>;
 export type AuthOptions = Result<AuthController['options']>;
-export type Session = Result<AuthController['login']>;
+export type Session = Result<AuthController['refresh']>;
+export type LoginAnswer = Result<AuthController['login']>;
 
 export type Organization = Result<OrganizationsService['get']>;
 export type Member = Item<OrganizationsService['listMembers']>;

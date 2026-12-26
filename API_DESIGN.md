@@ -40,7 +40,8 @@ GET  /manage/v1/auth/options             Kayıt ve şifre sıfırlama açık mı
 POST /manage/v1/auth/forgot-password     Hesap olmasa da aynı yanıt
 POST /manage/v1/auth/reset-password
 POST /manage/v1/auth/register            Kayıt açıksa kullanıcı + organizasyon
-POST /manage/v1/auth/login
+POST /manage/v1/auth/login               Oturum ya da { verification: { token, emailSent } }
+POST /manage/v1/auth/login/verify        { token, code, trustDevice }
 POST /manage/v1/auth/refresh             Cookie ile
 POST /manage/v1/auth/logout
 GET  /manage/v1/auth/me

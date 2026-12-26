@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { asList, asRecord, requestJson, stringOrNull, type HttpFailure } from '../http.js';
 import type { ErrorCategory, ProviderEvent } from '../types.js';
-import { parsePublicKey, verifyPublicKeySignature } from '../webhook.js';
+import { parsePublicKey, verifyAge, verifyPublicKeySignature } from '../webhook.js';
 import {
   apiKeyCredentials,
   base64,
@@ -23,6 +23,12 @@ export function classifySendgrid({ body }: Pick<HttpFailure, 'body'>): ErrorCate
     ? 'invalid_recipient'
     : null;
 }
+
+/**
+ * SendGrid repeats a failed request for up to 24 hours. Its documentation does not say whether a
+ * repeated request gets a new timestamp, so the window has to cover the old one as well.
+ */
+const MAX_AGE_HOURS = 25;
 
 const EVENTS: Record<string, ProviderEvent['type']> = {
   processed: 'accepted',
@@ -64,6 +70,7 @@ export const sendgrid = defineProvider({
       const timestamp = headers['x-twilio-email-event-webhook-timestamp'] ?? '';
       const signature = headers['x-twilio-email-event-webhook-signature'];
       verifyPublicKeySignature(signature, timestamp + body, parsePublicKey(secret));
+      verifyAge(timestamp, MAX_AGE_HOURS);
       return parseSendgridEvents(JSON.parse(body));
     },
   },

@@ -47,6 +47,7 @@ const PROVIDER = {
   credential: { select: { updatedAt: true, webhookKeyVersion: true } },
   quota: true,
   health: { omit: { providerId: true, organizationId: true, updatedAt: true } },
+  mailbox: { select: { checkedAt: true, lastError: true } },
 } as const;
 
 /** The user chooses which server gets the credentials of these types. */
@@ -56,12 +57,13 @@ type Row = Prisma.ProviderGetPayload<{ select: typeof PROVIDER }>;
 
 async function present(tx: Tx, rows: Row[]) {
   const states = await loadQuotaStates(tx, rows, true, new Date());
-  return rows.map(({ credential, quota, ...provider }) => {
+  return rows.map(({ credential, quota, mailbox, ...provider }) => {
     const { windows, used, limits, settings, ratePerSecond, refundOnFailure } = states.get(
       provider.id,
     )!;
     const free = effectiveLimits(settings, false);
-    const { capabilities, webhook } = providerDefinition(provider.type);
+    const definition = providerDefinition(provider.type);
+    const { capabilities, webhook } = definition;
     return {
       ...provider,
       credentialsUpdatedAt: credential?.updatedAt ?? null,
@@ -71,6 +73,10 @@ async function present(tx: Tx, rows: Row[]) {
         secret: webhook.secret,
         isConfigured: credential?.webhookKeyVersion != null,
       },
+      /** Null unless returned emails are read from a mailbox. */
+      mailbox: definition.hasMailbox(provider.config)
+        ? { checkedAt: mailbox?.checkedAt ?? null, lastError: mailbox?.lastError ?? null }
+        : null,
       quota: quota && {
         ratePerSecond,
         refundOnFailure,
@@ -195,6 +201,8 @@ export class ProvidersService {
         where: { id: providerId },
         data: { ...fields, ...(config && { config: parse('config', definition.config, config) }) },
       });
+      // Another mailbox counts its messages differently.
+      if (config) await tx.providerMailbox.deleteMany({ where: { providerId } });
       await this.record(tx, actor, 'provider.updated', orgId, providerId, {
         fields: Object.keys(dto).join(','),
       });

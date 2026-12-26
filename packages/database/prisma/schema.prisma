@@ -32,6 +32,8 @@ model User {
   memberships    OrganizationMember[]
   refreshTokens  RefreshToken[]
   passwordResets PasswordReset[]
+  loginCodes     LoginCode[]
+  trustedDevices TrustedDevice[]
   auditLogs      AuditLog[]
 
   @@map("users")
@@ -68,6 +70,39 @@ model PasswordReset {
 
   @@index([userId])
   @@map("password_resets")
+}
+
+/// The second step of a login.
+model LoginCode {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @db.Uuid
+  /// Proves that the password was right. Null for codes made on the server.
+  tokenHash String?  @unique
+  /// Covers the token as well, so that nobody can find the short code from this row.
+  codeHash  String
+  /// Wrong codes entered so far.
+  failures  Int      @default(0)
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("login_codes")
+}
+
+/// A browser that may log in without a code.
+model TrustedDevice {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @db.Uuid
+  tokenHash String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("trusted_devices")
 }
 
 model Role {
@@ -327,6 +362,7 @@ model Provider {
   credential     ProviderCredential?
   quota          ProviderQuota?
   health         ProviderHealth?
+  mailbox        ProviderMailbox?
   usage          ProviderUsage[]
   projects       ProjectProvider[]
   defaultFor     Project[]                    @relation("DefaultProvider")
@@ -413,6 +449,21 @@ model ProviderHealth {
   provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
 
   @@map("provider_health")
+}
+
+/// How far the mailbox with returned emails has been read.
+model ProviderMailbox {
+  providerId     String   @id @db.Uuid
+  organizationId String   @db.Uuid
+  /// Changes when the server numbers its messages anew.
+  uidValidity    String?
+  lastUid        BigInt   @default(0)
+  checkedAt      DateTime @db.Timestamptz(3)
+  lastError      String?
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@map("provider_mailboxes")
 }
 
 /// Overrides the project strategy, optionally for one domain only.
@@ -565,7 +616,7 @@ model Email {
   projectId           String              @db.Uuid
   apiKeyId            String?             @db.Uuid
   idempotencyKey      String?
-  /// Detects reuse of an idempotency key with a different body.
+  /// Keyed hash. Detects reuse of an idempotency key with a different body.
   requestHash         String?
   /// RFC 5322 Message-ID, stable across attempts.
   messageId           String              @unique
@@ -579,10 +630,9 @@ model Email {
   bcc                 String[]
   replyTo             String[]
   subject             String
-  /// Cleared when the retention period ends.
-  html                String?
-  text                String?
-  headers             Json?
+  /// Encrypted html, text and headers. Cleared when the retention period ends.
+  contentKeyVersion   Int?
+  contentCiphertext   Bytes?
   tags                Json?
   metadata            Json?
   templateVersionId   String?             @db.Uuid
@@ -687,7 +737,8 @@ model EmailAttachment {
   contentType    String
   size           Int
   contentId      String?
-  /// Deleted together with the body of the email.
+  /// Encrypted. Deleted together with the body of the email.
+  keyVersion     Int
   content        Bytes
   createdAt      DateTime @default(now()) @db.Timestamptz(3)
 

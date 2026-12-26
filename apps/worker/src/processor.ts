@@ -14,7 +14,13 @@ import {
   type EmailSendResult,
   type OpenProvider,
 } from '@bitig/email-providers';
-import { DISMISSED } from '@bitig/shared';
+import {
+  attachmentContext,
+  DISMISSED,
+  openContent,
+  type EmailContent,
+  type Keyring,
+} from '@bitig/shared';
 import type { Logger } from 'pino';
 import type { Config } from './config.js';
 import { recordEvent } from './events.js';
@@ -34,6 +40,7 @@ type Attachment = NonNullable<EmailMessage['attachments']>[number];
 
 interface Claim {
   email: Email;
+  content: EmailContent;
   attachments: Attachment[];
   attempt: EmailAttempt;
   provider: RoutedProvider;
@@ -90,6 +97,7 @@ export class EmailProcessor {
     private readonly db: Database,
     private readonly open: OpenProvider,
     private readonly quota: QuotaService,
+    private readonly keyring: Keyring,
     private readonly config: Config,
     private readonly logger: Logger,
   ) {}
@@ -187,7 +195,26 @@ export class EmailProcessor {
         }
 
         const route = await findRoute(tx, email);
-        const attachments = await tx.emailAttachment.findMany({ where: { emailId } });
+        // Throws when a key is missing. The email then waits until the key is back.
+        const content = openContent(this.keyring, email);
+        if (!content) {
+          const message = 'The content of this email has been deleted';
+          return uncertain
+            ? this.giveUp(tx, email, 'unknown', 'unknown_outcome', message)
+            : this.giveUp(tx, email, 'failed', 'permanent', message);
+        }
+        const files = await tx.emailAttachment.findMany({ where: { emailId } });
+        const attachments = files.map(
+          ({ filename, contentType, contentId, keyVersion, content: ciphertext }) => ({
+            filename,
+            contentType,
+            contentId,
+            content: this.keyring.decryptBytes(
+              { keyVersion, ciphertext },
+              attachmentContext(email.messageId),
+            ),
+          }),
+        );
         const usable = route.providers.filter(
           ({ id, type }) =>
             (!uncertain || id === uncertain.providerId) &&
@@ -254,12 +281,8 @@ export class EmailProcessor {
           );
           return {
             email,
-            attachments: attachments.map(({ filename, contentType, contentId, content }) => ({
-              filename,
-              contentType,
-              contentId,
-              content: Buffer.from(content),
-            })),
+            content,
+            attachments,
             attempt,
             provider,
             quota,
@@ -316,6 +339,7 @@ export class EmailProcessor {
   private async send({
     provider,
     email,
+    content,
     attachments,
   }: Claim): Promise<EmailSendResult | ProviderError> {
     let adapter;
@@ -334,9 +358,9 @@ export class EmailProcessor {
       bcc: email.bcc,
       replyTo: email.replyTo,
       subject: email.subject,
-      ...(email.html !== null && { html: email.html }),
-      ...(email.text !== null && { text: email.text }),
-      headers: (email.headers ?? {}) as Record<string, string>,
+      ...(content.html !== null && { html: content.html }),
+      ...(content.text !== null && { text: content.text }),
+      headers: content.headers,
       ...(attachments.length > 0 && { attachments }),
     };
     try {

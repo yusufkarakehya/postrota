@@ -5,7 +5,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { ADMIN, PORTS } from './settings.mjs';
+import { ADMIN, ENCRYPTION_KEYS, PORTS } from './settings.mjs';
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const requireFromApi = createRequire(path('../../api/package.json'));
@@ -15,7 +15,7 @@ const ownerUrl =
   process.env.E2E_DATABASE_OWNER_URL ?? `postgresql://bitig:bitig_owner_dev@${host}/bitig_e2e_test`;
 const databaseUrl =
   process.env.E2E_DATABASE_URL ?? `postgresql://bitig_app:bitig_app_dev@${host}/bitig_e2e_test`;
-const redisUrl = process.env.E2E_REDIS_URL ?? 'redis://localhost:56380/13';
+const redisUrl = process.env.E2E_REDIS_URL ?? 'redis://:bitig_redis_dev@localhost:56380/13';
 if (!new URL(ownerUrl).pathname.endsWith('_test')) {
   throw new Error('The browser tests wipe their database, so its name must end with _test');
 }
@@ -34,7 +34,7 @@ const setup = () =>
   });
 setup();
 const owner = createDatabase(ownerUrl);
-await owner.client.$executeRawUnsafe('TRUNCATE users, organizations CASCADE');
+await owner.client.$executeRawUnsafe('TRUNCATE users, organizations, system_settings CASCADE');
 await owner.client.$disconnect();
 setup();
 
@@ -50,7 +50,7 @@ const env = {
   DATABASE_URL: databaseUrl,
   REDIS_URL: redisUrl,
   JWT_SECRET: 'e2e-only-e2e-only-e2e-only-e2e-only',
-  ENCRYPTION_KEYS: `1:${'0'.repeat(64)}`,
+  ENCRYPTION_KEYS,
   PORT: String(PORTS.api),
   WORKER_PORT: String(PORTS.worker),
   API_PUBLIC_URL: `http://localhost:${PORTS.api}`,

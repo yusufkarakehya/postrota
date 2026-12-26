@@ -4,6 +4,8 @@ import type { Session } from '@bitig/api/contract';
 const MESSAGES: Partial<Record<ErrorCode, string>> = {
   unauthenticated: 'Oturumun sona erdi. Tekrar giriş yap.',
   invalid_credentials: 'E-posta veya şifre yanlış.',
+  invalid_login_code: 'Kod yanlış.',
+  login_code_expired: 'Bu kodun süresi doldu veya çok fazla yanlış denendi. Yeniden giriş yap.',
   forbidden: 'Bunun için yetkin yok.',
   not_found: 'Aradığın kayıt bulunamadı.',
   last_owner: 'Kuruluşta en az bir sahip kalmalı.',

@@ -22,4 +22,22 @@ describe('Keyring', () => {
     expect(() => ring.decrypt(value, 'provider:1')).toThrow();
     for (const bad of ['', A, `0:${A}`, '1:abc']) expect(() => new Keyring(bad)).toThrow();
   });
+
+  it('encrypts bytes without changing them', () => {
+    const ring = new Keyring(`1:${'a'.repeat(64)}`);
+    const bytes = Buffer.from([0, 255, 128, 10]);
+    expect(ring.decryptBytes(ring.encryptBytes(bytes, 'x'), 'x')).toEqual(bytes);
+  });
+
+  it('recognizes a text by its fingerprint, also after a new key was added', () => {
+    const old = new Keyring(`1:${'a'.repeat(64)}`);
+    const both = new Keyring(`1:${'a'.repeat(64)},2:${'b'.repeat(64)}`);
+    const fingerprint = old.fingerprint('code 1234');
+    expect(both.hasFingerprint('code 1234', fingerprint)).toBe(true);
+    expect(both.hasFingerprint('code 1235', fingerprint)).toBe(false);
+    // Without the key, trying all codes does not reveal the text.
+    const other = new Keyring(`1:${'c'.repeat(64)}`);
+    expect(other.hasFingerprint('code 1234', fingerprint)).toBe(false);
+    expect(old.hasFingerprint('x', both.fingerprint('x'))).toBe(false);
+  });
 });

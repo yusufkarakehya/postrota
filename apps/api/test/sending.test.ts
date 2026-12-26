@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { attachmentContext, openContent } from '@bitig/shared';
 import { csvCell } from '../src/emails/manage-emails.service.js';
-import { Harness } from './harness.js';
+import { Harness, keyring } from './harness.js';
 
 let h: Harness;
 let t: Awaited<ReturnType<Harness['tenant']>>;
@@ -14,9 +15,11 @@ beforeEach(async () => {
 });
 
 const storedEmail = (id: string) =>
-  h.db.withTenant(t.orgId, (tx) =>
-    tx.email.findUniqueOrThrow({ where: { id }, include: { attachments: true } }),
-  );
+  h.db
+    .withTenant(t.orgId, (tx) =>
+      tx.email.findUniqueOrThrow({ where: { id }, include: { attachments: true } }),
+    )
+    .then((email) => ({ ...email, ...openContent(keyring, email) }));
 const setStatus = (id: string, status: 'failed' | 'unknown' | 'delivered') =>
   h.db.withTenant(t.orgId, (tx) =>
     tx.email.update({ where: { id }, data: { status, nextActionAt: null } }),
@@ -64,7 +67,14 @@ describe('options of a request', () => {
     });
     const { status, body } = await t.send({ attachments: [file(2_000_000)] });
     expect(status).toBe(202);
-    expect((await storedEmail(body.id)).attachments).toMatchObject([{ size: 2_000_000 }]);
+    const { messageId, attachments, contentCiphertext } = await storedEmail(body.id);
+    expect(attachments).toMatchObject([{ size: 2_000_000 }]);
+    const [{ keyVersion, content: ciphertext }] = attachments as [(typeof attachments)[number]];
+    // Neither the attachment nor the body can be read without the key.
+    expect(Buffer.from(ciphertext).includes('xxxx')).toBe(false);
+    expect(Buffer.from(contentCiphertext!).includes('4711')).toBe(false);
+    const opened = keyring.decryptBytes({ keyVersion, ciphertext }, attachmentContext(messageId));
+    expect(opened).toEqual(Buffer.alloc(2_000_000, 'x'));
     const large = await t.send({ attachments: [file(6_000_000), file(5_000_000)] });
     expect(large.body.error.code).toBe('payload_too_large');
     const bad = { ...file(1), filename: '../a' };

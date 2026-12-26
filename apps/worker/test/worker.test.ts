@@ -15,11 +15,19 @@ import {
   type ErrorCategory,
   type ProviderEvent,
 } from '@bitig/email-providers';
-import { generateWebhookSecret, Keyring, signWebhook, webhookContext } from '@bitig/shared';
+import {
+  attachmentContext,
+  generateWebhookSecret,
+  Keyring,
+  sealContent,
+  signWebhook,
+  webhookContext,
+} from '@bitig/shared';
 import { Redis } from 'ioredis';
 import { pino } from 'pino';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
+import { readMailboxes } from '../src/mailboxes.js';
 import { purgeExpired, recoverAbandoned, requeueOverdue } from '../src/maintenance.js';
 import { EmailProcessor, retryDelaySeconds } from '../src/processor.js';
 import { nextStatus, processProviderEvents } from '../src/provider-events.js';
@@ -70,7 +78,7 @@ const open = ({ id }: { id: string }) => ({
     return { providerMessageId: randomUUID(), rejectedRecipients: [] };
   },
 });
-const processor = new EmailProcessor(db, open, quotaService, config, logger);
+const processor = new EmailProcessor(db, open, quotaService, keyring, config, logger);
 
 async function tenant(types: ProviderType[] = ['fake'], bodyRetentionDays?: number) {
   return db.withSystem(async (tx) => {
@@ -120,15 +128,17 @@ type Tenant = Awaited<ReturnType<typeof tenant>>;
 
 const createEmail = ({ organizationId, projectId }: Tenant, data: Partial<Email> = {}) =>
   db.withTenant(organizationId, async (tx) => {
+    const messageId = `${randomUUID()}@example.com`;
+    const content = { html: '<p>x</p>', text: 'secret 123456', headers: {} };
     const email = await tx.email.create({
       data: {
         organizationId,
         projectId,
-        messageId: `${randomUUID()}@example.com`,
+        messageId,
+        ...sealContent(keyring, messageId, content),
         fromEmail: 'noreply@example.com',
         to: ['someone@example.net'],
         subject: 'Hi',
-        text: 'secret 123456',
         ...(data as object),
       },
     });
@@ -170,7 +180,7 @@ async function settle(t: Tenant, id: string) {
 describe('one attempt', () => {
   it('sends the stored message and records the result', async () => {
     const t = await tenant();
-    const email = await createEmail(t, { fromName: 'Bitig', html: '<p>x</p>' });
+    const email = await createEmail(t, { fromName: 'Bitig' });
     await run(t, email.id);
     const result = await read(t, email.id);
     expect(result).toMatchObject({ status: 'accepted', attemptCount: 1, nextActionAt: null });
@@ -183,6 +193,32 @@ describe('one attempt', () => {
       from: { email: 'noreply@example.com', name: 'Bitig' },
       html: '<p>x</p>',
     });
+  });
+
+  it('opens encrypted attachments, and waits while the key is missing', async () => {
+    const t = await tenant();
+    const email = await createEmail(t);
+    const file = { filename: 'a.txt', contentType: 'text/plain', size: 5 };
+    const sealed = keyring.encryptBytes(Buffer.from('hello'), attachmentContext(email.messageId));
+    await db.withTenant(t.organizationId, (tx) =>
+      tx.emailAttachment.create({
+        data: {
+          ...file,
+          organizationId: t.organizationId,
+          emailId: email.id,
+          keyVersion: sealed.keyVersion,
+          content: sealed.ciphertext,
+        },
+      }),
+    );
+    const other = new Keyring(`2:${'1'.repeat(64)}`);
+    const locked = new EmailProcessor(db, open, quotaService, other, config, logger);
+    await expect(locked.process(t.organizationId, email.id)).rejects.toThrow('version 1');
+    expect(await read(t, email.id)).toMatchObject({ status: 'queued', attempts: [] });
+    await run(t, email.id);
+    expect(sent[0]!.message.attachments).toMatchObject([
+      { filename: 'a.txt', content: Buffer.from('hello') },
+    ]);
   });
 
   it('is made once however many workers get the job', async () => {
@@ -323,6 +359,7 @@ it('accepts an answer that arrives after the email was given up', async () => {
         }),
     }),
     quotaService,
+    keyring,
     config,
     logger,
   );
@@ -377,9 +414,9 @@ it('removes bodies after the retention period but keeps waiting emails intact', 
   await run(now, done.id);
   await run(later, kept.id);
   await purgeExpired(db, config);
-  expect((await read(now, done.id)).text).toBeNull();
-  expect((await read(now, waiting.id)).text).not.toBeNull();
-  expect((await read(later, kept.id)).text).not.toBeNull();
+  expect((await read(now, done.id)).contentCiphertext).toBeNull();
+  expect((await read(now, waiting.id)).contentCiphertext).not.toBeNull();
+  expect((await read(later, kept.id)).contentCiphertext).not.toBeNull();
 });
 
 describe('the running worker', () => {
@@ -480,7 +517,7 @@ describe('quota', () => {
     const ids = await sendMany(t, 130);
     const processors = Array.from(
       { length: 20 },
-      () => new EmailProcessor(db, open, quotaService, config, logger),
+      () => new EmailProcessor(db, open, quotaService, keyring, config, logger),
     );
     const waiting = [...ids];
     await Promise.all(
@@ -847,5 +884,67 @@ describe('project webhooks', () => {
     expect(received[0]!.headers['webhook-id']).toBe(headers['webhook-id']);
     const [delivery] = await db.withTenant(t.organizationId, (tx) => tx.webhookDelivery.findMany());
     expect(delivery).toMatchObject({ status: 'succeeded', attemptCount: 3, responseStatus: 200 });
+  });
+});
+
+describe('mailboxes with returned emails', () => {
+  const bounce = (messageId: string, recipient: string): ProviderEvent => ({
+    type: 'bounced',
+    providerMessageId: messageId,
+    emailId: null,
+    eventId: `5/${messageId}/${recipient}`,
+    recipient,
+    occurredAt: new Date().toISOString(),
+    permanent: true,
+    reason: '550 5.1.1 No such user',
+  });
+
+  it('settle emails, and block only addresses that got one', async () => {
+    const t = await tenant(['generic_smtp']);
+    const [providerId] = t.providers as [string];
+    const inTenant = <T>(fn: (tx: Tx) => Promise<T>) => db.withTenant(t.organizationId, fn);
+    const config = { host: 'h', port: 25, security: 'none', imapHost: 'h' };
+    await inTenant((tx) => tx.provider.update({ where: { id: providerId }, data: { config } }));
+    const single = await createEmail(t);
+    const several = await createEmail(t, { to: ['a@example.net', 'b@example.net'] });
+    for (const email of [single, several]) await run(t, email.id);
+
+    const positions: unknown[] = [];
+    const results = [
+      [
+        // A forwarded email returns with an unknown address.
+        bounce(single.messageId, 'forwarded@elsewhere.net'),
+        bounce(several.messageId, 'victim@elsewhere.net'),
+        bounce('other-app@example.com', 'c@example.net'),
+      ],
+      [bounce(several.messageId, 'B@example.net')],
+    ];
+    const reader = () => ({
+      ...open({ id: providerId }),
+      readBounces: (position: unknown) => {
+        positions.push(position);
+        const events = results.shift();
+        if (!events) return Promise.reject(new ProviderError('authentication', 'Wrong password'));
+        const lastUid = positions.length * 10;
+        const next = { uidValidity: '5', lastUid };
+        return Promise.resolve({ position: next, events, hasMore: results.length > 0 });
+      },
+    });
+    await readMailboxes(db, reader, 60, logger);
+    expect(positions).toEqual([null, { uidValidity: '5', lastUid: 10 }]);
+    expect((await read(t, single.id)).status).toBe('bounced');
+    const blocked = await inTenant((tx) => tx.suppressionEntry.findMany());
+    expect(blocked.map(({ email }) => email).sort()).toEqual([
+      'b@example.net',
+      'someone@example.net',
+    ]);
+
+    // Another worker has just looked.
+    await readMailboxes(db, reader, 60, logger);
+    expect(positions).toHaveLength(2);
+    await readMailboxes(db, reader, 0, logger);
+    expect(positions.at(-1)).toEqual({ uidValidity: '5', lastUid: 20 });
+    const mailbox = await inTenant((tx) => tx.providerMailbox.findFirst());
+    expect(mailbox).toMatchObject({ lastUid: 20n, lastError: 'Wrong password' });
   });
 });

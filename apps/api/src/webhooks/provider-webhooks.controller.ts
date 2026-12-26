@@ -78,6 +78,8 @@ export class ProviderWebhooksController {
       return events.filter(({ occurredAt }) => isDate(occurredAt));
     } catch (error) {
       if (error instanceof InvalidWebhookError) {
+        // Some senders show the password of basic authentication only after being asked for it.
+        request.res?.setHeader('WWW-Authenticate', 'Basic realm="Bitig"');
         throw new AppError('unauthenticated', error.message);
       }
       // Never the body: it contains recipients.

@@ -405,7 +405,8 @@ function SystemEmailForm({ current }: { current: SystemEmail }) {
     <div className="space-y-4">
       {!current && (
         <Notice tone="warning">
-          Ayarlanana kadar davetler ve şifre sıfırlama bağlantıları gönderilmez.
+          Ayarlanana kadar girişte e-posta kodu sorulmaz, davetler ve şifre sıfırlama bağlantıları
+          gönderilmez. Paneli internete açmadan önce ayarla.
         </Notice>
       )}
       <Form
@@ -462,7 +463,7 @@ function SystemEmailForm({ current }: { current: SystemEmail }) {
             }}
             confirm={{
               title: 'Sistem e-postası kapatılsın mı?',
-              text: 'Davetler ve şifre sıfırlama bağlantıları gönderilmez olur.',
+              text: 'Girişte e-posta kodu sorulmaz olur: hesaplara yalnızca şifreyle girilir. Davetler ve şifre sıfırlama bağlantıları da gönderilmez.',
               action: 'Kapat',
             }}
           >
@@ -483,7 +484,7 @@ function SystemEmailCard() {
     <Card>
       <CardHeader
         title="Sistem e-postası"
-        description="Davet ve şifre e-postalarını hangi projenin göndereceği. Bu projenin kuruluşunda proje, sağlayıcı ve alan adı ayarlarını yalnızca platform yöneticileri değiştirebilir."
+        description="Giriş kodu, davet ve şifre e-postalarını hangi projenin göndereceği. Kaydettikten sonra oturumun açıkken bir test gönder. Bu projenin kuruluşunda proje, sağlayıcı ve alan adı ayarlarını yalnızca platform yöneticileri değiştirebilir."
       />
       <div className="px-5 pb-5">
         {query.data ? (

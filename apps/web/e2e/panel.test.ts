@@ -1,7 +1,9 @@
+import { generateKeyPairSync } from 'node:crypto';
 import { createDatabase } from '@bitig/database';
 import { EmailApiError, EmailClient } from '@bitig/sdk';
+import { Keyring, openContent } from '@bitig/shared';
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN, PORTS } from './settings.mjs';
+import { ADMIN, ENCRYPTION_KEYS, PORTS } from './settings.mjs';
 
 const OWNER_URL =
   process.env.E2E_DATABASE_OWNER_URL ??
@@ -213,6 +215,51 @@ test('invites a colleague who can only look', async ({ browser }) => {
   await guest.close();
 });
 
+test('explains how SMTP and Oracle report what happened', async () => {
+  const start = async (type: RegExp) => {
+    await page.goto('/providers');
+    await button('Sağlayıcı ekle').first().click();
+    await dialog().getByRole('button', { name: type }).click();
+  };
+  await start(/SMTP ile|IMAP ile/);
+  await dialog().getByLabel('Ad', { exact: true }).fill('Kendi sunucum');
+  await dialog().getByLabel('Sunucu', { exact: true }).fill('smtp.example.com');
+  await dialog().getByLabel('Port', { exact: true }).fill('587');
+  await dialog().getByLabel('IMAP sunucusu').fill('imap.example.com');
+  await expect(dialog().getByLabel('IMAP portu')).toHaveValue('993');
+  if (process.env.E2E_SCREENSHOTS) {
+    await page.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/smtp-form.png` });
+  }
+  await dialog().getByRole('button', { name: 'Ekle' }).click();
+  await expect(page.getByRole('heading', { name: 'Kendi sunucum' })).toBeVisible();
+
+  await start(/^Oracle/);
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  for (const [label, value] of [
+    ['Ad', 'Oracle deneme'],
+    ['Bölge', 'eu-frankfurt-1'],
+    ['Compartment OCID', 'ocid1.compartment.oc1..aaaa'],
+    ['Tenancy OCID', 'ocid1.tenancy.oc1..aaaa'],
+    ['Kullanıcı OCID', 'ocid1.user.oc1..aaaa'],
+    ['Anahtar parmak izi', Array<string>(16).fill('ab').join(':')],
+    ['Özel anahtar (PEM)', privateKey.export({ type: 'pkcs8', format: 'pem' }) as string],
+  ] as const) {
+    await dialog().getByLabel(label, { exact: true }).fill(value);
+  }
+  await dialog().getByRole('button', { name: 'Ekle' }).click();
+  await expect(page.getByRole('heading', { name: 'Oracle deneme' })).toBeVisible();
+  await button('Oracle deneme işlemleri').click();
+  await page.getByRole('menuitem', { name: 'Teslim bildirimleri' }).click();
+  await button('Sır oluştur').click();
+  await expect(dialog().locator('code').last()).toHaveText(
+    new RegExp(`^http://bitig:[\\w-]+@localhost:${PORTS.api}/webhooks/providers/[\\w-]+$`),
+  );
+  if (process.env.E2E_SCREENSHOTS) {
+    await page.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/oracle-webhook.png` });
+  }
+  await button('Kaydettim').click();
+});
+
 test('opens every page without an error', async () => {
   const pages = {
     '/': 'Genel bakış',
@@ -286,4 +333,62 @@ test('signs out', async () => {
   await expect(button('Giriş yap')).toBeVisible();
   await page.goto('/emails');
   await expect(page).toHaveURL(/\/login/);
+});
+
+/** Reads the last code from the database, because the fake provider delivers nothing. */
+async function lastCode(): Promise<string | undefined> {
+  const owner = createDatabase(OWNER_URL);
+  const email = await owner.client.email.findFirst({
+    where: { to: { has: ADMIN.email } },
+    orderBy: { id: 'desc' },
+  });
+  await owner.client.$disconnect();
+  const text = email && openContent(new Keyring(ENCRYPTION_KEYS), email)?.text;
+  return /\b\d{6}\b/.exec(text ?? '')?.[0];
+}
+
+test('asks for an emailed code, except on a trusted device', async () => {
+  const enterPassword = async () => {
+    await page.goto('/login');
+    await page.getByLabel('E-posta').fill(ADMIN.email);
+    await page.getByLabel('Şifre').fill(ADMIN.password);
+    await button('Giriş yap').click();
+  };
+  const signOut = async () => {
+    await button('Hesap menüsü').click();
+    await page.getByRole('menuitem', { name: 'Çıkış yap' }).click();
+    await expect(button('Giriş yap')).toBeVisible();
+  };
+  await enterPassword();
+  await expect(button('Hesap menüsü')).toBeVisible();
+  await page.goto('/settings');
+  await expect(page.getByText('girişte e-posta kodu sorulmaz')).toBeVisible();
+  await page.getByLabel('Proje', { exact: true }).selectOption({ label: 'Mağaza' });
+  await page.getByLabel('Gönderen').fill(`noreply@${DOMAIN}`);
+  await page
+    .locator('form')
+    .filter({ has: page.getByLabel('Gönderen') })
+    .getByRole('button', { name: 'Kaydet' })
+    .click();
+  await expect(page.getByText('Sistem e-postası kaydedildi')).toBeVisible();
+  await signOut();
+
+  await enterPassword();
+  await expect(page.getByRole('heading', { name: 'Giriş kodu' })).toBeVisible();
+  await expect(page.getByText('6 haneli bir kod gönderdik')).toBeVisible();
+  const code = (await lastCode())!;
+  await page.getByLabel('Kod', { exact: true }).fill(code === '000000' ? '111111' : '000000');
+  await button('Doğrula').click();
+  await expect(page.getByText('Kod yanlış')).toBeVisible();
+  if (process.env.E2E_SCREENSHOTS) {
+    await page.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/login-code.png` });
+  }
+  await page.getByLabel('Kod', { exact: true }).fill(code);
+  await page.getByLabel('Bu cihaza 30 gün güven').click();
+  await button('Doğrula').click();
+  await expect(button('Hesap menüsü')).toBeVisible();
+  await signOut();
+
+  await enterPassword();
+  await expect(button('Hesap menüsü')).toBeVisible();
 });

@@ -6,6 +6,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { AccessGuard } from './access/access.guard.js';
 import { AuthController } from './auth/auth.controller.js';
 import { AuthService } from './auth/auth.service.js';
+import { LoginCodeService } from './auth/login-code.service.js';
 import { ACCESS_TOKEN_SECONDS, SessionService } from './auth/session.service.js';
 import { ErrorFilter } from './common/error.filter.js';
 import type { Config } from './config.js';
@@ -95,6 +96,7 @@ export class AppModule {
       providers: [
         AuthService,
         SessionService,
+        LoginCodeService,
         OrganizationsService,
         ProjectsService,
         ApiKeysService,

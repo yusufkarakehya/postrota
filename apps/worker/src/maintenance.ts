@@ -114,7 +114,10 @@ export async function purgeExpired(db: Database, config: Config): Promise<void> 
     purged = await purgeContent(db, config);
   } while (purged === PURGE_BATCH);
   await db.withSystem(async (tx) => {
-    await tx.refreshToken.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+    const expired = { where: { expiresAt: { lt: new Date() } } };
+    await tx.refreshToken.deleteMany(expired);
+    await tx.loginCode.deleteMany(expired);
+    await tx.trustedDevice.deleteMany(expired);
     const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     await tx.invitation.deleteMany({ where: { expiresAt: { lt: monthAgo } } });
     await tx.webhookDelivery.deleteMany({
@@ -129,7 +132,7 @@ function purgeContent(db: Database, config: Config): Promise<number> {
   return db.withSystem(async (tx) => {
     const [result] = await tx.$queryRaw<{ count: number }[]>`
       WITH purged AS (UPDATE emails
-      SET html = NULL, text = NULL, headers = NULL, "bodyPurgedAt" = now() WHERE id IN (
+      SET "contentKeyVersion" = NULL, "contentCiphertext" = NULL, "bodyPurgedAt" = now() WHERE id IN (
         SELECT e.id FROM emails e JOIN projects p ON p.id = e."projectId"
         WHERE e."bodyPurgedAt" IS NULL AND e."nextActionAt" IS NULL
           AND e."createdAt" <= now() - make_interval(days =>

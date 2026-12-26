@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   findSuppressed,
@@ -9,7 +9,14 @@ import {
   type Tx,
 } from '@bitig/database';
 import { renderTemplate, TemplateError } from '@bitig/email-templates';
-import { AppError, Keyring, notFound, quotaWindow } from '@bitig/shared';
+import {
+  AppError,
+  attachmentContext,
+  Keyring,
+  notFound,
+  quotaWindow,
+  sealContent,
+} from '@bitig/shared';
 import { isEmail } from 'class-validator';
 import type { ApiKeyAuth } from '../access/access.js';
 import { pageArgs, toPage } from '../common/pagination.js';
@@ -119,12 +126,12 @@ export class EmailsService {
     const from = parseFrom(dto.from);
     const scheduledAt = this.parseSchedule(dto.scheduledAt);
     const attachments = parseAttachments(dto);
-    const requestHash = createHash('sha256').update(canonicalJson(dto)).digest('hex');
+    const request = canonicalJson(dto);
     const { organizationId } = project;
 
     return this.db.withTenant(organizationId, async (tx) => {
       if (idempotencyKey) {
-        const previous = await this.findPrevious(tx, project.id, idempotencyKey, requestHash);
+        const previous = await this.findPrevious(tx, project.id, idempotencyKey, request);
         if (previous) return previous;
       }
       const sender = await this.authorizeSender(tx, project, from.email);
@@ -136,10 +143,11 @@ export class EmailsService {
         });
       }
       if (dto.providerId) await this.checkProvider(tx, project.id, dto.providerId);
-      const content = await this.content(tx, project.id, dto);
+      const { subject, templateVersionId, ...content } = await this.content(tx, project.id, dto);
       const headers = { ...dto.headers };
       if (category === 'marketing') this.addUnsubscribe(content, headers, project.id, to[0]!);
 
+      const messageId = `${randomUUID()}@${sender.domain.name}`;
       const dueAt = scheduledAt ?? new Date();
       const [created] = await tx.email.createManyAndReturn({
         data: [
@@ -147,15 +155,16 @@ export class EmailsService {
             organizationId,
             apiKeyId,
             idempotencyKey,
-            requestHash,
-            messageId: `${randomUUID()}@${sender.domain.name}`,
+            requestHash: idempotencyKey && this.keyring.fingerprint(request),
+            messageId,
             status: scheduledAt ? 'scheduled' : 'queued',
             priority: dto.priority ?? 'normal',
             ...recipients,
             fromName: from.name ?? sender.displayName,
             replyTo: addresses(dto.replyTo),
-            ...content,
-            headers,
+            subject,
+            templateVersionId,
+            ...sealContent(this.keyring, messageId, { ...content, headers }),
             scheduledAt,
             nextActionAt: dueAt,
             requestedProviderId: dto.providerId ?? null,
@@ -168,13 +177,22 @@ export class EmailsService {
       });
       if (!created) {
         // A concurrent request with the same key committed while this insert was waiting.
-        const winner = await this.findPrevious(tx, project.id, idempotencyKey!, requestHash);
+        const winner = await this.findPrevious(tx, project.id, idempotencyKey!, request);
         if (!winner) throw new AppError('conflict', 'Please retry the request');
         return winner;
       }
       if (attachments.length > 0) {
         await tx.emailAttachment.createMany({
-          data: attachments.map((file) => ({ ...file, organizationId, emailId: created.id })),
+          data: attachments.map(({ content: bytes, ...file }) => {
+            const sealed = this.keyring.encryptBytes(bytes, attachmentContext(messageId));
+            return {
+              ...file,
+              organizationId,
+              emailId: created.id,
+              keyVersion: sealed.keyVersion,
+              content: sealed.ciphertext,
+            };
+          }),
         });
       }
       await queueEmail(
@@ -210,7 +228,14 @@ export class EmailsService {
     projectId: string,
     { template, subject, html, text }: SendEmailDto,
   ) {
-    if (!template) return { subject: subject!, html: html ?? null, text: text ?? null };
+    if (!template) {
+      return {
+        subject: subject!,
+        html: html ?? null,
+        text: text ?? null,
+        templateVersionId: null,
+      };
+    }
     const version = await findPublished(tx, projectId, template.key, template.locale);
     // Filled in later, because the address belongs to the recipient.
     const data = { unsubscribeUrl: UNSUBSCRIBE_URL, ...template.data };
@@ -340,7 +365,7 @@ export class EmailsService {
     });
   }
 
-  private async findPrevious(tx: Tx, projectId: string, idempotencyKey: string, hash: string) {
+  private async findPrevious(tx: Tx, projectId: string, idempotencyKey: string, request: string) {
     const previous: Pick<Email, 'id' | 'status' | 'requestHash'> | null = await tx.email.findUnique(
       {
         where: { projectId_idempotencyKey: { projectId, idempotencyKey } },
@@ -348,7 +373,7 @@ export class EmailsService {
       },
     );
     if (!previous) return null;
-    if (previous.requestHash !== hash) {
+    if (!previous.requestHash || !this.keyring.hasFingerprint(request, previous.requestHash)) {
       throw new AppError(
         'idempotency_conflict',
         'This Idempotency-Key was already used with a different request',
@@ -432,7 +457,7 @@ function parseAttachments({ attachments = [] }: SendEmailDto) {
       filename,
       contentType,
       contentId: contentId ?? null,
-      content: new Uint8Array(bytes),
+      content: bytes,
       size: bytes.length,
     };
   });
