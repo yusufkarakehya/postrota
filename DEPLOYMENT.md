@@ -25,7 +25,7 @@ ACME_EMAIL=sen@example.com docker compose -f infrastructure/traefik/compose.yml 
 docker compose -f compose.prod.yml up -d --build --wait
 ```
 
-Migration ve ilk yönetici kendiliğinden kurulur. PostgreSQL ve Redis dışarıya port açmaz. ARM64 sunucuda imajlar aynı komutla, sunucunun üzerinde derlenir.
+Migration ve ilk yönetici kendiliğinden kurulur. Veriler `data/` klasöründe durur (`DATA_DIR` ile değişir); bu klasörü silme, elle düzenleme. PostgreSQL ve Redis dışarıya port açmaz. ARM64 sunucuda imajlar aynı komutla, sunucunun üzerinde derlenir.
 
 ## 4. Gerçek gönderimi dene
 

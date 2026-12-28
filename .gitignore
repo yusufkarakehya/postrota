@@ -9,6 +9,7 @@ packages/database/src/generated
 *.log
 coverage
 backups
+/data
 server-test.json
 .certs
 .next

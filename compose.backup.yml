@@ -9,7 +9,7 @@ services:
         PG_MAJOR: '17' # postgres servisinin ana sürümüyle aynı olmalı
     restart: unless-stopped
     environment:
-      PGHOST: postgres
+      PGHOST: postrota-postgres
       # Satır güvenliği yüzünden postrota_app ile alınan yedek eksik olur.
       PGUSER: postrota
       PGPASSWORD: ${POSTGRES_PASSWORD:?zorunlu}

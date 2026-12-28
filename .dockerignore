@@ -8,5 +8,6 @@
 !.env.example
 *.md
 backups
+data
 server-test.json
 .certs
