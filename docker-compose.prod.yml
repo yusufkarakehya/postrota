@@ -1,11 +1,17 @@
-# Production. Traefik'in "traefik" adlı harici ağda çalıştığını varsayar.
+# Production. Traefik'in TRAEFIK_NETWORK adlı harici ağda (varsayılan: traefik) çalıştığını varsayar.
 # PostgreSQL ve Redis dışarıya port açmaz.
 name: postrota-prod
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: '3' }
 
 services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
     environment:
       POSTGRES_USER: postrota
       POSTGRES_DB: postrota
@@ -24,6 +30,8 @@ services:
   redis:
     image: redis:8-alpine
     restart: unless-stopped
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
     command: redis-server --appendonly yes --maxmemory-policy noeviction --requirepass ${REDIS_PASSWORD:?zorunlu}
     # Lets redis-cli in the health check sign in.
     environment:
@@ -38,6 +46,9 @@ services:
 
   migrate:
     build: { context: ., target: migrate, secrets: [ca] }
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
     environment:
       DATABASE_OWNER_URL: postgresql://postrota:${POSTGRES_PASSWORD}@postgres:5432/postrota
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
@@ -50,6 +61,9 @@ services:
   api:
     build: { context: ., target: api, secrets: [ca] }
     restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
     environment:
       NODE_ENV: production
       PORT: 4100
@@ -81,15 +95,19 @@ services:
       redis: { condition: service_healthy }
     labels:
       - traefik.enable=true
-      - traefik.docker.network=traefik
+      - traefik.docker.network=${TRAEFIK_NETWORK:-traefik}
       - traefik.http.routers.postrota-api.rule=Host(`${API_HOST}`) || (Host(`${PANEL_HOST}`) && PathPrefix(`/manage/`))
       - traefik.http.routers.postrota-api.entrypoints=websecure
-      - traefik.http.routers.postrota-api.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.postrota-api.tls=true
+      - traefik.http.routers.postrota-api.tls.certresolver=${TRAEFIK_CERT_RESOLVER-letsencrypt}
       - traefik.http.services.postrota-api.loadbalancer.server.port=4100
 
   worker:
     build: { context: ., target: worker, secrets: [ca] }
     restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
     environment:
       NODE_ENV: production
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -113,6 +131,9 @@ services:
   web:
     build: { context: ., target: web, secrets: [ca] }
     restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
     environment:
       API_INTERNAL_URL: http://postrota-api:4100
     # Has no business with PostgreSQL and Redis.
@@ -121,17 +142,18 @@ services:
       api: { condition: service_healthy }
     labels:
       - traefik.enable=true
-      - traefik.docker.network=traefik
+      - traefik.docker.network=${TRAEFIK_NETWORK:-traefik}
       - traefik.http.routers.postrota-web.rule=Host(`${PANEL_HOST}`)
       - traefik.http.routers.postrota-web.entrypoints=websecure
-      - traefik.http.routers.postrota-web.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.postrota-web.tls=true
+      - traefik.http.routers.postrota-web.tls.certresolver=${TRAEFIK_CERT_RESOLVER-letsencrypt}
       - traefik.http.services.postrota-web.loadbalancer.server.port=3100
 
 networks:
   egress:
   internal: { internal: true }
   panel: { internal: true }
-  traefik: { external: true }
+  traefik: { external: true, name: '${TRAEFIK_NETWORK:-traefik}' }
 
 volumes:
   postgres-data:

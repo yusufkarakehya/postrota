@@ -1,0 +1,32 @@
+# İsteğe bağlı: her gece şifreli yedeği rclone ile uzak depolamaya (ör. Google Drive) gönderir.
+# Yedekleme imajı bu depoda yoktur; BACKUP_CONTEXT, sunucudaki ortak yedekleme klasörünü gösterir.
+# Açmak için .env: COMPOSE_FILE=docker-compose.prod.yml:docker-compose.backup.yml
+services:
+  backup:
+    build:
+      context: ${BACKUP_CONTEXT:-/opt/yedekleme}
+      args:
+        PG_MAJOR: '17' # postgres servisinin ana sürümüyle aynı olmalı
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      # Satır güvenliği yüzünden postrota_app ile alınan yedek eksik olur.
+      PGUSER: postrota
+      PGPASSWORD: ${POSTGRES_PASSWORD:?zorunlu}
+      PGDATABASE: postrota
+      TZ: ${BACKUP_TZ:-Europe/Istanbul}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-gdrive-sifreli:}
+      BACKUP_PATH: ${BACKUP_PATH:-postrota}
+      # Sunucudaki diğer projelerden farklı bir saat seç.
+      BACKUP_CRON: ${BACKUP_CRON:-30 4 * * *}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+      BACKUP_HEALTHCHECK_URL: ${BACKUP_HEALTHCHECK_URL:-}
+    security_opt: ['no-new-privileges:true']
+    volumes:
+      - ${RCLONE_CONFIG_DIR:-/opt/rclone}:/config/rclone
+    networks: [internal, egress]
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }

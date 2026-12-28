@@ -12,7 +12,7 @@ Boş alanları doldur. `ENCRYPTION_KEYS` değerini sunucunun **dışında** da s
 
 ## 2. Traefik
 
-Sunucuda Traefik zaten çalışıyorsa bu adımı atla; `traefik` adlı ağa bağlı olması ve `websecure` girişinin tanımlı olması yeter.
+Sunucuda Traefik zaten çalışıyorsa bu adımı atla. Bağlı olduğu ağın adını `TRAEFIK_NETWORK` içine yaz; `websecure` girişi tanımlı olmalı. Sertifika için router'da `certresolver` kullanmıyorsan `TRAEFIK_CERT_RESOLVER=` satırını boş bırak.
 
 ```bash
 docker network create traefik
@@ -72,7 +72,17 @@ Generic SMTP sağlayıcısının ayarlarına bir **IMAP sunucusu** yaz. Ulaşmay
 
 Dosya kişisel veri içerir; şifreleyip başka bir makineye kopyala. Aynı diskteki yedek disk arızasında işe yaramaz.
 
-Geri dönmek için:
+### Google Drive ve benzeri (rclone)
+
+Sunucuda rclone kullanan ortak bir yedekleme imajın varsa (`/opt/yedekleme`, ayarı `/opt/rclone`) `.env` içinde şunu yaz:
+
+```
+COMPOSE_FILE=docker-compose.prod.yml:docker-compose.backup.yml
+```
+
+İmaj bu depoda yoktur; beklediği ayarlar [docker-compose.backup.yml](docker-compose.backup.yml) içindedir. Bu yolu kullanıyorsan yukarıdaki crontab satırına gerek yok. `ENCRYPTION_KEYS` bu yedekte de yoktur. Geri yüklemeden önce `web`, `api` ve `worker` servislerini durdur, sonra `up -d` çalıştır.
+
+### Geri dönmek
 
 ```bash
 ./scripts/restore.sh backups/postrota-20270101T030000Z.dump
