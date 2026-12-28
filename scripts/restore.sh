@@ -5,7 +5,7 @@ set -eu
 file="$(realpath "${1:?Yedek dosyasını yaz}")"
 [ -s "$file" ] || { echo "Yedek boş: $file" >&2; exit 1; }
 cd "$(dirname "$0")/.."
-export COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
+export COMPOSE_FILE="${COMPOSE_FILE:-compose.prod.yml}"
 stamp="$(date -u +%Y%m%d%H%M%S)"
 run() { docker compose exec -T postgres "$@"; }
 

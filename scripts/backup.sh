@@ -1,10 +1,10 @@
 #!/bin/sh
 # Veritabanını sıkıştırılmış tek dosyaya yedekler. Örnek: ./scripts/backup.sh
-# Ayarlar: BACKUP_DIR (backups), KEEP_DAYS (14), COMPOSE_FILE (docker-compose.prod.yml)
+# Ayarlar: BACKUP_DIR (backups), KEEP_DAYS (14), COMPOSE_FILE (compose.prod.yml)
 # ENCRYPTION_KEYS yedeğin içinde yoktur; onu ayrı sakla, yoksa sağlayıcı şifreleri açılamaz.
 set -eu
 cd "$(dirname "$0")/.."
-export COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
+export COMPOSE_FILE="${COMPOSE_FILE:-compose.prod.yml}"
 dir="${BACKUP_DIR:-backups}"
 umask 077
 mkdir -p "$dir"

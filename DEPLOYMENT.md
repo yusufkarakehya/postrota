@@ -16,13 +16,13 @@ Sunucuda Traefik zaten çalışıyorsa bu adımı atla. Bağlı olduğu ağın a
 
 ```bash
 docker network create traefik
-ACME_EMAIL=sen@example.com docker compose -f infrastructure/traefik/docker-compose.yml up -d
+ACME_EMAIL=sen@example.com docker compose -f infrastructure/traefik/compose.yml up -d
 ```
 
 ## 3. Başlat
 
 ```bash
-docker compose -f docker-compose.prod.yml up -d --build --wait
+docker compose -f compose.prod.yml up -d --build --wait
 ```
 
 Migration ve ilk yönetici kendiliğinden kurulur. PostgreSQL ve Redis dışarıya port açmaz. ARM64 sunucuda imajlar aynı komutla, sunucunun üzerinde derlenir.
@@ -36,7 +36,7 @@ Migration ve ilk yönetici kendiliğinden kurulur. PostgreSQL ve Redis dışarı
 Bu ayar yapılınca girişte e-posta kodu da sorulmaya başlar. **Paneli internete açmadan önce yap.** E-posta çalışmadığı için giremiyorsan 15 dakika geçerli, tek kullanımlık kod üret:
 
 ```bash
-docker compose -f docker-compose.prod.yml exec api node dist/login-code.js sen@example.com
+docker compose -f compose.prod.yml exec api node dist/login-code.js sen@example.com
 ```
 
 Bu kod da şifreden sonra sorulur, şifrenin yerine geçmez.
@@ -77,10 +77,10 @@ Dosya kişisel veri içerir; şifreleyip başka bir makineye kopyala. Aynı disk
 Sunucuda rclone kullanan ortak bir yedekleme imajın varsa (`/opt/yedekleme`, ayarı `/opt/rclone`) `.env` içinde şunu yaz:
 
 ```
-COMPOSE_FILE=docker-compose.prod.yml:docker-compose.backup.yml
+COMPOSE_FILE=compose.prod.yml:compose.backup.yml
 ```
 
-İmaj bu depoda yoktur; beklediği ayarlar [docker-compose.backup.yml](docker-compose.backup.yml) içindedir. Bu yolu kullanıyorsan yukarıdaki crontab satırına gerek yok. `ENCRYPTION_KEYS` bu yedekte de yoktur. Geri yüklemeden önce `web`, `api` ve `worker` servislerini durdur, sonra `up -d` çalıştır.
+İmaj bu depoda yoktur; beklediği ayarlar [compose.backup.yml](compose.backup.yml) içindedir. Bu yolu kullanıyorsan yukarıdaki crontab satırına gerek yok. `ENCRYPTION_KEYS` bu yedekte de yoktur. Geri yüklemeden önce `web`, `api` ve `worker` servislerini durdur, sonra `up -d` çalıştır.
 
 ### Geri dönmek
 
@@ -95,7 +95,7 @@ Yedekten sonra gönderilmiş e-postalar yedekte hâlâ "kuyrukta" görünebilir 
 ## Güncelleme
 
 ```bash
-./scripts/backup.sh && git pull && docker compose -f docker-compose.prod.yml up -d --build --wait
+./scripts/backup.sh && git pull && docker compose -f compose.prod.yml up -d --build --wait
 ```
 
 ## İzleme
@@ -110,7 +110,7 @@ Yedekten sonra gönderilmiş e-postalar yedekte hâlâ "kuyrukta" görünebilir 
 Worker sayısı artırılabilir; kota ve hız sınırı worker'lar arasında ortaktır:
 
 ```bash
-docker compose -f docker-compose.prod.yml up -d --scale worker=3
+docker compose -f compose.prod.yml up -d --scale worker=3
 ```
 
 Yönetilen PostgreSQL kullanıyorsan migration'dan sonra `ALTER ROLE postrota_app LOGIN PASSWORD '...'` çalıştır.

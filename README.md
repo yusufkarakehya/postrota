@@ -31,8 +31,6 @@ pnpm db:setup
 pnpm dev
 ```
 
-The `infra` scripts call `docker-compose`. If you only have `docker compose`, run `docker compose up -d --wait postgres redis` instead of `pnpm infra:up`.
-
 - Dashboard: http://localhost:3100
 - API: http://localhost:4100
 - Swagger: http://localhost:4100/docs

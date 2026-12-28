@@ -1,6 +1,6 @@
 # İsteğe bağlı: her gece şifreli yedeği rclone ile uzak depolamaya (ör. Google Drive) gönderir.
 # Yedekleme imajı bu depoda yoktur; BACKUP_CONTEXT, sunucudaki ortak yedekleme klasörünü gösterir.
-# Açmak için .env: COMPOSE_FILE=docker-compose.prod.yml:docker-compose.backup.yml
+# Açmak için .env: COMPOSE_FILE=compose.prod.yml:compose.backup.yml
 services:
   backup:
     build:

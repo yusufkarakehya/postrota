@@ -42,7 +42,7 @@ Gerçek e-posta göndermeden denemek için panelde **Sahte** sağlayıcıyı ekl
 Her şeyi Docker'da çalıştırmak için:
 
 ```powershell
-docker-compose up -d --build --wait api worker web
+docker compose up -d --build --wait api worker web
 ```
 
 ## Uygulamadan gönderim

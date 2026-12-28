@@ -16,8 +16,8 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,css,json,yml,yaml}\"",
     "test": "turbo run test",
     "check": "pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
-    "infra:up": "docker-compose up -d --wait postgres redis",
-    "infra:down": "docker-compose down",
+    "infra:up": "docker compose up -d --wait postgres redis",
+    "infra:down": "docker compose down",
     "db:setup": "pnpm --filter @postrota/database build && pnpm --filter @postrota/database db:setup"
   },
   "devDependencies": {
