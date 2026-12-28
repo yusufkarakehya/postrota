@@ -7,6 +7,13 @@
 .env.*
 !.env.example
 *.md
+# A change here must not rebuild the code.
+.dockerignore
+.gitignore
+compose*.yml
+infrastructure
+LICENSE
+scripts
 backups
 data
 server-test.json

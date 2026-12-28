@@ -364,7 +364,7 @@ test('asks for an emailed code, except on a trusted device', async () => {
   await page.goto('/settings');
   await expect(page.getByText('girişte e-posta kodu sorulmaz')).toBeVisible();
   await page.getByLabel('Proje', { exact: true }).selectOption({ label: 'Mağaza' });
-  await page.getByLabel('Gönderen').fill(`noreply@${DOMAIN}`);
+  await page.getByLabel('Gönderen').selectOption(`noreply@${DOMAIN}`);
   await page
     .locator('form')
     .filter({ has: page.getByLabel('Gönderen') })

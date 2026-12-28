@@ -7,11 +7,13 @@ import type {
   Member,
   NewInvitation,
   Project,
+  ProjectDetail,
+  Sender,
   SystemEmail,
 } from '@postrota/api/contract';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, Mail, Plus, Trash2, Users } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import {
@@ -33,7 +35,7 @@ import { ConfirmButton, Dialog, Tooltip } from '@/components/ui/overlay';
 import { call, errorText } from '@/lib/api';
 import { formatDate, formatPrecise, formatRelative, timezone } from '@/lib/format';
 import { actionText, ROLE } from '@/lib/labels';
-import { useOrgAction, useOrgList, useOrgOptions } from '@/lib/queries';
+import { useOrgAction, useOrgList, useOrgOptions, useOrgQuery } from '@/lib/queries';
 import { useOrganization, useSession } from '@/lib/session';
 
 const roleText = (role: string) => ROLE[role as RoleKey]?.text ?? role;
@@ -377,7 +379,7 @@ function PasswordForm() {
 
 const systemSchema = z.object({
   projectId: z.string().min(1, 'Proje seç'),
-  from: z.email(),
+  from: z.string().min(1, 'Gönderen seç'),
   locale: z.enum(['tr', 'en']),
 });
 
@@ -396,6 +398,23 @@ function SystemEmailForm({ current }: { current: SystemEmail }) {
     from: current?.from ?? '',
     locale: current?.locale ?? 'tr',
   });
+  const projectId = form.watch('projectId');
+  const isListed = projects.some(({ id }) => id === projectId);
+  const project = useOrgQuery<ProjectDetail>(`/projects/${projectId}`, {}, { enabled: isListed });
+  const all = useOrgQuery<{ data: Sender[] }>('/senders', { limit: 100 });
+  const assigned = project.data?.senders.map(({ id }) => id);
+  const senders = (all.data?.data ?? [])
+    .filter((sender) => assigned?.includes(sender.id) && sender.domain.verifiedAt)
+    .map(({ email }) => email);
+  const known = assigned && all.data && senders.join();
+  // An address of the previous project does not belong to the new one.
+  useEffect(() => {
+    if (known === undefined) return;
+    const emails = known ? known.split(',') : [];
+    if (!emails.includes(form.getValues('from'))) {
+      form.setValue('from', emails.length === 1 ? emails[0]! : '');
+    }
+  }, [known, projectId, form]);
   const run = (options: Parameters<typeof act.mutate>[0], success: string) =>
     act.mutate(options, {
       onSuccess: () => toast.success(success),
@@ -430,11 +449,22 @@ function SystemEmailForm({ current }: { current: SystemEmail }) {
             ...projects.map(({ id, name }) => ({ value: id, label: name })),
           ]}
         />
-        <TextField
+        <SelectField
+          key={`${projectId}:${known}`}
           name="from"
           label="Gönderen"
-          type="email"
-          help="Projeye atanmış, doğrulanmış bir gönderici olmalı."
+          help={
+            known === ''
+              ? 'Bu projeye alan adı doğrulanmış bir gönderici atanmamış. Projeler sayfasından ata.'
+              : 'Projeye atanmış, alan adı doğrulanmış göndericiler.'
+          }
+          options={[
+            { value: '', label: 'Seç' },
+            ...(current && current.projectId === projectId && !isListed
+              ? [current.from]
+              : senders
+            ).map((email) => ({ value: email, label: email })),
+          ]}
         />
         <SelectField
           name="locale"
