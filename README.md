@@ -6,8 +6,6 @@ A self-hosted platform that puts several email providers behind one API.
 
 Your applications hand their emails to a single address. Postrota picks a suitable provider, stays within its quota, moves on to the next one when it fails, tracks what happened and shows it in a dashboard. It is not an SMTP server: the providers do the sending.
 
-> **Status:** early. The code is complete and its tests pass, but **no email has been sent through a real provider yet**. The adapters follow the official documentation of each provider and are tested against simulated answers.
-
 ## Features
 
 - **Routing:** five strategies, rules, quotas, rate limits, circuit breaker, and no paid sending unless you allow it

@@ -6,8 +6,6 @@ Birden fazla e-posta sağlayıcısını tek API arkasında toplayan gönderim pl
 
 Uygulamaların tek adrese e-posta bırakır. Postrota uygun sağlayıcıyı seçer, kotasını aşmaz, hata olursa diğerine geçer, sonucu izler ve panelde gösterir. SMTP sunucusu değildir; gönderimi sağlayıcılar yapar.
 
-> **Durum:** Bütün aşamaların kodu tamam ve testleri geçiyor. **Hiçbir gerçek sağlayıcıyla henüz e-posta gönderilmedi**; ilk deneme sunucuda yapılacak. Ayrıntı: [PROGRESS.md](PROGRESS.md)
-
 ## Başlangıç
 
 Gerekenler: Node.js 22.12+, pnpm 10, Docker.
